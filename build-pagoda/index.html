@@ -466,9 +466,9 @@ function startTrial(){
 }
 function nextChapter(){
   chI++;chT=0;
-  if(chI>=CH.length){chPh='today';$('banner').innerHTML='<span id="yr">'+nowYear+'</span><small>今天</small>';$('banner').classList.add('on');return;}
+  if(chI>=CH.length){chPh='today';$('banner').innerHTML='<span id="yr">'+nowYear+'</span><small id="gen">一千年快到了</small>';$('banner').classList.add('on');return;}
   const ch=CH[chI];chPh='cap';$('banner').dataset.t='';ph=quakePhases((Date.now()%100000)+chI*17);
-  $('banner').innerHTML='<span id="yr">'+nowYear+'</span><small>&nbsp;</small>';$('banner').classList.add('on');
+  $('banner').innerHTML='<span id="yr">'+nowYear+'</span><small id="gen">&nbsp;</small>';$('banner').classList.add('on');
 }
 function quakeHit(ch){ // 第一下：镜头猛震、地面扬尘、低沉轰响
   cam.shy+=16+ch.A*3;cam.shx+=10;vib([30,30,60]);
@@ -562,13 +562,17 @@ function update(dt){
       else{hang.vy+=9.6*dt;hang.drop+=hang.vy*dt;if(hang.drop>=0.30){hang.drop=0.30;landed();}}
     }
   }
-  if(st==='built'&&stT>1.6){note('塔成了。接下来，是一千年。',2.4);setState('trialWait');}
-  if(st==='trialWait'&&stT>2.4)startTrial();
+  // 交接：人会老去，塔留下来
+  if(st==='built'&&stT>1.4){show('hud',false);$('hint').classList.remove('on');$('banner').innerHTML='塔成了<small>1056 年 · 应州</small>';$('banner').classList.add('on');setState('handoff');}
+  if(st==='handoff'){
+    if(stT>2.0&&!$('banner').dataset.h){$('banner').dataset.h='1';$('banner').innerHTML='很多年以后<small>师傅老了，你也老了。守塔的人，一代接一代。</small>';}
+    if(stT>4.6&&$('banner').dataset.h==='1'){$('banner').dataset.h='2';$('banner').innerHTML='接下来的一千年<small>换它自己扛</small>';}
+    if(stT>6.6){$('banner').dataset.h='';startTrial();}}
   if(st==='trial'){
     chT+=dt;const ch=CH[chI];let A=0,env=0;
     if(chPh==='cap'){ // 年份快进
       const from=chI?CH[chI-1].y:1056,u=Math.min(1,chT/1.3);nowYear=Math.round(from+(ch.y-from)*(1-Math.pow(1-u,3)));
-      const yr=$('yr');if(yr)yr.textContent=(u>=1&&ch.approx)?ch.yt:nowYear;
+      const yr=$('yr');if(yr)yr.textContent=(u>=1&&ch.approx)?ch.yt:nowYear;const gn=$('gen');if(gn){const gens=Math.round((nowYear-from)/25);gn.textContent=gens>=1?'又过了约 '+gens+' 代人':' ';}
       if(u>=1&&!$('banner').dataset.t){$('banner').innerHTML=chapterTitle(ch);$('banner').dataset.t='1';SFX.tick(4,true);}
       if(chT>2.4){chPh='ev';chT=0;$('banner').dataset.t='';if(ch.k[0]!=='w'){SFX.rumbleStart(ch.A);for(const b of birds)b.fl=1;quakeHit(ch);}
         else{shells=[];ch._sched=[];for(let k=0;k<ch.n;k++)ch._sched.push(0.2+Math.random()*(ch.D-0.9));ch._sched.sort((a,b)=>a-b);}}
@@ -577,12 +581,12 @@ function update(dt){
       else{while(ch._sched.length&&chT>=ch._sched[0]){ch._sched.shift();fireShell(ch);}
         if(Math.random()<dt*3)parts.push({k:'flash',x:-1.0-Math.random()*0.12,y:0.03,t:0,life:0.25});}
       if(chT>ch.D+(ch.k[0]==='w'?1.2:0.6)&&!failed&&!chunk){SFX.rumbleStop();chPh='after';chT=0;
-        $('banner').innerHTML=(ch.approx?ch.yt:ch.y+' 年')+'<small>挺住了</small>';SFX.tick(7,true);}
+        $('banner').innerHTML=(ch.approx?ch.yt:ch.y+' 年')+'<small>它挺住了</small>';SFX.tick(7,true);}
       if(chI===0&&!explained&&chT>1.3&&!failed&&S&&S.n>8){explained=true;explain={t:0};}
     }else if(chPh==='after'){if(chT>1.1)nextChapter();}
     else if(chPh==='today'){
       const from=CH[CH.length-1].y,u=Math.min(1,chT/1.6);nowYear=Math.round(from+(TODAY-from)*(1-Math.pow(1-u,3)));const yr=$('yr');if(yr)yr.textContent=nowYear;
-      if(u>=1&&bgMode!=='day'){bgMode='day';bgCache=null;$('banner').innerHTML='今天<small>它还立在山西应县 · 从 1056 年算起，'+(TODAY-1056)+' 年</small>';SFX.bell();}
+      if(u>=1&&bgMode!=='day'){bgMode='day';bgCache=null;$('banner').innerHTML='今天<small>它还立在山西应县。塔下的人仰头看，你和师傅搭的那一层层，还在上面。</small>';SFX.bell();}
       if(chT>5.5&&!trialDone){trialDone=true;finish(true);}
     }
     // 炮弹
@@ -684,6 +688,11 @@ function render(){
   ctx.setTransform(DPR,0,0,DPR,0,0);
   for(const b of shells){const x=sx(b.x),y=sy(b.y),tx=sx(b.x-0.35),ty=sy(b.y-b.vy*0.05);const g=ctx.createLinearGradient(tx,ty,x,y);g.addColorStop(0,'rgba(255,200,120,0)');g.addColorStop(1,'rgba(255,235,190,.95)');
     ctx.strokeStyle=g;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(x,y);ctx.stroke();ctx.fillStyle='#fff3d6';ctx.beginPath();ctx.arc(x,y,2.4,0,6.283);ctx.fill();}
+  // 千年里守塔的人：每一关换一代，按真实比例画（1.7 米），手里一盏灯
+  if((st==='trial'||st==='handoff')&&bgMode!=='day'){const h=1.7/MPW*cam.s,x=sx(-0.8),y=sy(0),k=Math.max(0,chI);
+    ctx.fillStyle='rgba(28,22,26,.9)';ctx.fillRect(x-h*0.14,y-h*0.8,h*0.28,h*0.8);ctx.beginPath();ctx.arc(x,y-h*0.9,h*0.11,0,6.283);ctx.fill();
+    if(k<3||k===5){ctx.beginPath();ctx.moveTo(x-h*0.2,y-h*0.98);ctx.lineTo(x+h*0.2,y-h*0.98);ctx.lineTo(x,y-h*1.12);ctx.fill();} // 斗笠
+    const lg=ctx.createRadialGradient(x+h*0.3,y-h*0.45,0,x+h*0.3,y-h*0.45,h*0.9);lg.addColorStop(0,'rgba(255,210,130,.75)');lg.addColorStop(1,'rgba(255,190,110,0)');ctx.fillStyle=lg;ctx.fillRect(x-h,y-h*1.4,h*2.6,h*1.8);}
   // 今天：塔下仰望的人（按真实比例，1.7 米）
   if(bgMode==='day'){ctx.fillStyle='rgba(30,26,30,.85)';
     for(const [px,hh,up] of[[-0.78,1.7,1],[-0.7,1.6,0],[0.74,1.75,1],[0.84,1.2,0]]){const h=hh/MPW*cam.s,x=sx(px),y=sy(0);
