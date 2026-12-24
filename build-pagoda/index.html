@@ -75,7 +75,25 @@ h1{margin:8px -30px 0;white-space:nowrap;font-size:clamp(21px,6.2vw,34px);font-w
 #v3info b{display:block;color:#ffd58a;font-size:15.5px}
 #v3info span{display:block;font-size:13px;line-height:1.55;margin-top:4px;color:#f6ead8}
 #v3info i{display:block;font-style:normal;font-size:11px;color:#9c8a72;margin-top:4px}
-#v3x{position:absolute;left:50%;bottom:12%;transform:translateX(-50%)}
+#v3x{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 4%);transform:translateX(-50%)}
+#v3m,#v3dg{position:absolute;left:0;right:0;display:flex;justify-content:center;gap:6px;flex-wrap:nowrap;padding:0 8px}
+#v3m{bottom:calc(env(safe-area-inset-bottom,0px) + 4% + 58px)}#v3dg{bottom:calc(env(safe-area-inset-bottom,0px) + 4% + 108px)}
+#v3m .pill,#v3dg .pill{font-size:13.5px;padding:9px 13px;min-width:0}
+#v3m .pill.on{background:#ffd58a;color:#4a1d10;border-color:#ffd58a}
+#v3m.nudge .pill:not(.on){animation:nud 0.8s ease-in-out 3}
+@keyframes nud{50%{transform:translateY(-5px);box-shadow:0 0 0 3px rgba(255,213,138,.6)}}
+#v3info{bottom:calc(env(safe-area-inset-bottom,0px) + 4% + 112px)!important}
+#v3.dgm #v3info{bottom:calc(env(safe-area-inset-bottom,0px) + 4% + 160px)!important}
+#v3info span.ex{color:#ffd58a;font-size:12px}
+#v3lab{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#v3lab span{position:absolute;transform:translate(0,-50%);white-space:nowrap;font-size:12px;font-weight:700;color:#ffe3b0;background:rgba(24,18,26,.72);border:1px solid rgba(255,215,140,.3);border-radius:999px;padding:3px 9px}
+#v3lab span.c{transform:translate(-50%,-100%)}
+#v3lab span.on{background:#ffd58a;color:#4a1d10}
+#v3hint{position:absolute;left:50%;top:52%;transform:translate(-50%,0);padding:10px 16px 10px 46px;border-radius:999px;background:rgba(24,18,26,.8);color:#ffe3b0;font-size:14px;font-weight:700;white-space:nowrap;pointer-events:none}
+#v3hint i{position:absolute;left:14px;top:50%;width:20px;height:20px;margin-top:-10px;border-radius:50%;background:#ffd58a;animation:drag 1.6s ease-in-out infinite}
+@keyframes drag{0%,100%{transform:translateX(0)}50%{transform:translateX(14px)}}
+#v3toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 9% + 70px);transform:translate(-50%,6px);padding:7px 15px;border-radius:999px;background:rgba(40,28,20,.9);border:1px solid rgba(255,215,140,.6);color:#ffe3b0;font-size:13px;font-weight:700;white-space:nowrap;opacity:0;transition:opacity .35s,transform .35s;pointer-events:none}
+#v3toast.on{opacity:1;transform:translate(-50%,0)}
 #v3msg{position:absolute;left:0;right:0;top:45%;text-align:center;color:#e8d6bb;font-size:14px;padding:0 40px}
 #kchip{position:absolute;left:50%;top:72%;transform:translate(-50%,10px);padding:8px 16px;border-radius:999px;background:rgba(40,28,20,.85);border:1px solid rgba(255,215,140,.6);color:#ffe3b0;font-size:13.5px;font-weight:700;white-space:nowrap;opacity:0;transition:opacity .35s,transform .35s}
 #kchip.on{opacity:1;transform:translate(-50%,0)}
@@ -123,13 +141,13 @@ h1{margin:8px -30px 0;white-space:nowrap;font-size:clamp(21px,6.2vw,34px);font-w
   <div id="note"></div>
   <div id="hint">看准了，点一下屏幕放下去</div>
   <div id="banner"></div>
-  <div id="result" class="hide"><div id="rStar"></div><div id="rT"></div><div id="rS"></div><div id="rF"></div><div class="btns"><button class="pill" id="rA"></button><button class="pill" id="rD">3D 细看你的塔</button></div><div class="btns" style="margin-top:8px"><button class="pill dark" id="rB" style="font-size:15px"></button><button class="pill dark" id="rC" style="font-size:14px"></button></div><button class="pill dark" id="rE" style="margin-top:8px;width:100%;font-size:14px;padding:10px"></button><div id="rBest"></div></div>
+  <div id="result" class="hide"><div id="rStar"></div><div id="rT"></div><div id="rS"></div><div id="rF"></div><div class="btns"><button class="pill" id="rA"></button><button class="pill" id="rD">3D 拆开看看</button></div><div class="btns" style="margin-top:8px"><button class="pill dark" id="rB" style="font-size:15px"></button><button class="pill dark" id="rC" style="font-size:14px"></button></div><button class="pill dark" id="rE" style="margin-top:8px;width:100%;font-size:14px;padding:10px"></button><div id="rBest"></div></div>
   <div id="kchip"></div>
   <div id="choice" class="hide"><div class="q" id="chq"></div><canvas id="chc"></canvas><div class="opts" id="cho"></div></div>
   <div id="quiz" class="hide"><div class="q">地震来了。你猜，这座木塔是怎么撑住的？</div><div class="opts"><button class="pill" data-a="0">整座塔硬邦邦的，一点不动</button><button class="pill" data-a="1">塔会轻轻晃，晃着把力气散掉</button></div></div>
   <div id="kc" class="hide"><div class="t">知识卡</div><div class="sub" id="kcs"></div><div id="kcl"></div><button class="pill" id="kcx">回到塔下</button></div>
   <div id="kd" class="hide"><canvas id="kdc"></canvas><div id="kdt"></div><div id="kdd"></div><div id="kds"></div><div class="btns"><button class="pill" id="kd3">在 3D 塔上看</button><button class="pill dark" id="kdx">返回</button></div></div>
-  <div id="v3" class="hide"><canvas id="v3c"></canvas><div class="t">细看你的塔</div><div class="sub">单指拖动转着看，双指缩放；发光的地方是你挣到的，点一下看是什么</div><div id="v3msg"></div><div id="v3info" class="hide"></div><button class="pill" id="v3x">回到塔下</button></div>
+  <div id="v3" class="hide"><canvas id="v3c"></canvas><div id="v3lab"></div><div class="t">细看你的塔</div><div class="sub" id="v3sub"></div><div id="v3msg"></div><div id="v3hint" class="hide"><i></i>按住屏幕左右拖，塔就转起来</div><div id="v3toast"></div><div id="v3info" class="hide"></div><div id="v3dg" class="hide"><button class="pill dark" id="v3open">拆开</button><button class="pill dark" id="v3next">下一块</button><button class="pill dark" id="v3shake">晃一晃</button></div><div id="v3m"><button class="pill dark on" data-m="all">整座塔</button><button class="pill dark" data-m="ex">拆开看</button><button class="pill dark" data-m="cut">切开看</button><button class="pill dark" data-m="dg">拆斗拱</button></div><button class="pill" id="v3x">回到塔下</button></div>
   <div id="lb" class="hide"><div class="t">亲手拼一拼</div><div class="sub">应县木塔上真用到的四种木头接法，拼好了才告诉你名字</div><canvas id="lbc"></canvas><div id="lbcap"></div><div id="lbtabs"><button class="pill dark on" data-j="0">横梁接柱子</button><button class="pill dark" data-j="1">柱子接柱子</button><button class="pill dark" data-j="2">柱头</button><button class="pill dark" data-j="3">柱脚</button></div><div class="btns" style="margin-top:10px"><button class="pill" id="lbact">拽一拽</button><button class="pill" id="lb3">在 3D 塔上看</button></div><button class="pill dark" id="lbx">回到塔下</button><div id="lbsrc">接法出处：《应县木塔结构内力分析》（搜狐转载）；陈志勇等《力学进展》2012</div></div>
   <button id="mute" aria-label="声音"><svg viewBox="0 0 24 24" fill="none" stroke="#fff6e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#fff6e8"/><path id="mw" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path id="mx" d="M16 9l6 6M22 9l-6 6" style="display:none"/></svg></button>
 </div>
@@ -161,6 +179,8 @@ function buildStruct(list){
     const R=(typeof RUN!=='undefined')?RUN:{nail:false,brace:true};
     if(R.nail){S.k[i]*=1.4;S.c[i]*=0.4;S.fr[i]*=0.25;S.th[i]*=0.55;}          // 钉死：更硬，但不耗能、不能变形
     if(!R.brace&&list[i].sp.k==='D'){S.k[i]*=0.5;S.th[i]*=0.65;}             // 暗层不加斜撑：这一层变软
+    if(R.wall&&R.wall[i]){S.k[i]*=1.25;S.th[i]*=1.12;}                       // 1320 年：明层换成带斜撑的泥墙
+    if(R.fix&&R.fix[i]){S.k[i]*=1+0.1*R.fix[i];S.th[i]*=1+0.08*R.fix[i];}     // 1974 年起：加固二、三层大梁
   }
   return S;
 }
@@ -173,12 +193,16 @@ function envFor(t,D,kind){if(t<0||t>D)return 0;
 function groundAccE(t,A,env,ph){let s=0,n=0;for(let j=0;j<5;j++){s+=ph.a[j]*Math.sin(6.2832*ph.f[j]*t+ph.p[j]);n+=ph.a[j];}return A*env*s/n*1.7;}
 // 千年考验：只用查实过的事件（来源：中新网 2018、光明网文摘报 2013、澎湃 2022）
 const CH=[
+ {y:1195,yt:'1191–1195 年',t:'金朝的第一次大修',s:'工匠在明层加了 104 根辅柱',k:'r',act:'brace',approx:1},
  {y:1305,yt:'1305 年',t:'大同大地震',s:'离塔约 80 公里，6.5 级',k:'q',A:2.4,D:4.5},
+ {y:1320,yt:'1320 年',t:'元朝修塔',s:'把明层的直棂窗换成带斜撑的泥墙',k:'r',act:'wall'},
  {y:1350,yt:'元朝末年',t:'应州大地震，连震七天',s:'塔旁的房子都倒了',k:'q',A:3.6,D:5.5,approx:1},
  {y:1467,yt:'明朝',t:'又是好几次地震',s:'前后一百多年里',k:'m',A:2.9,D:4.5},
  {y:1926,yt:'1926 年',t:'战火',s:'两军在应县交战，木塔中弹二百余发',k:'w',n:22,imp:0.8,D:4.5},
+ {y:1936,yt:'1936 年',t:'泥墙被拆了',s:'有人听风水先生的话，把各层带斜撑的泥墙拆掉，换成格子门',k:'x'},
  {y:1948,yt:'1948 年',t:'十二发炮弹',s:'打中木塔，穿塔而过',k:'w2',n:12,imp:0.4,D:3},
- {y:1976,yt:'1966 邢台 · 1976 唐山',t:'远方的大地震',s:'波及应县，木塔大幅摆动',k:'q',A:2.75,D:4},
+ {y:1974,yt:'1974–1985 年',t:'规模最大的一次维修',s:'加固二层、三层的大梁',k:'r',act:'fix',approx:1},
+ {y:1976,yt:'1976 年',t:'唐山大地震',s:'波及应县，木塔大幅摆动',k:'q',A:2.75,D:4},
 ];
 function groundAcc(t,A,ph){let s=0,n=0;for(let j=0;j<5;j++){s+=ph.a[j]*Math.sin(6.2832*ph.f[j]*t+ph.p[j]);n+=ph.a[j];}return A*quakeEnv(t)*s/n*1.7;}
 function stepStruct(S,ag,dt){
@@ -328,14 +352,19 @@ function drawL(sp,o){
   }
   if(sp.top){
     wall(hw,0,-h*0.36,s2,{door:1,win:1});
+    repairMarks(sp,o,hw,s2,-h*0.36);
     brackets(-hw,hw,-h*0.36,-h*0.50,0);shadeFaces(hw,s2,-h*0.36,-h*0.50);
     eave(hw,-h*0.50,0.15,-h,0.06,0.06,o.qk);
     return;
   }
   wall(hw,0,-h*0.58,s2,{door:1,win:1});
+  repairMarks(sp,o,hw,s2,-h*0.58);
   brackets(-hw,hw,-h*0.58,-h*0.78,0);shadeFaces(hw,s2,-h*0.58,-h*0.78);
   eave(hw,-h*0.78,0.15,-h,hw*0.88,0.055,o.qk);
 }
+function repairMarks(sp,o,hw,s2,top){
+  if(o.wall){ctx.strokeStyle='rgba(255,210,122,.85)';ctx.lineWidth=0.008;ctx.beginPath();for(const sd of[-1,1]){const x0=sd*s2,x1=sd*hw*0.97;ctx.moveTo(x0,0);ctx.lineTo(x1,top*0.95);ctx.moveTo(x1,0);ctx.lineTo(x0,top*0.95);}ctx.stroke();}
+  if(o.fix){ctx.fillStyle='rgba(255,196,110,'+(0.55+0.2*o.fix)+')';ctx.fillRect(-hw,top-0.012,2*hw,0.018);}}
 function drawD(sp,o){
   const w=sp.w,h=sp.h,hw=w/2,s2=w*0.207,bw=hw*0.86,ww=hw*0.84;
   brackets(-bw,bw,0,-h*0.36,1);shadeFaces(bw,s2,0,-h*0.36);
@@ -495,13 +524,14 @@ $('rA').addEventListener('click',e=>{e.stopPropagation();audioInit();resultA();}
 $('rB').addEventListener('click',e=>{e.stopPropagation();audioInit();openLB();});
 
 function startBuild(){
-  RUN={nail:false,brace:true};choice=null;show('choice',false);tower=[];S=null;cur=0;combo=0;perfects=0;misses=0;trialDone=false;shells=[];chI=-1;bodies=[];chunk=null;parts=[];failed=null;lostSpire=false;xray={};glow={};
+  RUN={nail:false,brace:true};act=null;choice=null;show('choice',false);tower=[];S=null;cur=0;combo=0;perfects=0;misses=0;trialDone=false;shells=[];chI=-1;bodies=[];chunk=null;parts=[];failed=null;lostSpire=false;xray={};glow={};
   show('result',false);show('msg',false);show('go',false);show('cover',false);show('choices',false);show('hud',true);setState('build');newPiece();$('hint').classList.add('on');
 }
 function newPiece(){const sp=SPEC[cur];const dir=cur%2?-1:1;
   hang={sp,t:0,A:CURVE.A[cur],P:CURVE.P[cur],dir,x:0,drop:0,vy:0,falling:false,hist:[]};hud();}
-function onTap(){
+function onTap(e){
   audioInit();
+  if(st==='trial'&&chPh==='act'&&e&&e.clientX!=null){actTap(e.clientX,e.clientY);return;}
   if(st==='build'&&hang&&!hang.falling&&wait<=0){
     // 补偿手指和触屏的延迟：最近 0.12 秒里只要经过了中线附近，就按那一刻算
     const pr=tower[tower.length-1],pc=pr?pr.cx:0;let bx=hang.x;
@@ -509,7 +539,7 @@ function onTap(){
     if(Math.abs(bx-pc)<=snapNow())hang.x=bx;
     hang.falling=true;hang.vy=0;$('hint').classList.remove('on');}
 }
-addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('button,#kc,#lb,#quiz,#result,#choice,#v3'))return;e.preventDefault();onTap();},{passive:false});
+addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('button,#kc,#lb,#quiz,#result,#choice,#v3'))return;e.preventDefault();onTap(e);},{passive:false});
 addEventListener('keydown',e=>{if(e.code==='Space')onTap();});
 
 function landed(){
@@ -533,12 +563,11 @@ function landed(){
   // 静力检查：上面的重心有没有跑出下面的支撑
   cur++;hang=null;hud();
   if(cur===1){ask('师傅：屋檐下的木块一层层叠上去，怎么连在一起？<small>先看看两种做法。地震来了，你觉得哪种更扛得住？整座塔都照你选的做</small>',[['用铁钉钉死，一动不动',()=>{RUN.nail=true;note('师傅：依你，钉上。',2.2);}],['像积木一样卡住，能稍微动一点',()=>{RUN.nail=false;unlock('nonail');note('师傅：好。凸起卡进凹槽，这种接法叫榫卯；屋檐下这些叠着的木块叫斗拱。',3.2);}]],'nailDemo');return;}
-  if(cur===2){ask('师傅：两层中间藏着一个夹层，叫暗层。夹层里要不要斜着加木头？<small>加了要多用木料。四个夹层都照你选的做</small>',[['加，多用点木料',()=>{RUN.brace=true;unlock('ring');note('师傅：好。这种斜着放的木头叫斜撑。',2.6);}],['不加，省木料',()=>{RUN.brace=false;note('师傅：依你，不加。',2.2);}]],'braceDemo');return;}
   if(cur<SPEC.length)wait=0.45;else{V3.built=tower.map(l=>({sp:l.sp,cx:l.cx,d:l.d,q:l.q,y:l.y}));setState('built');hud();}
 }
 function ask(q,opts,demo){choice={demo};$('chq').innerHTML=q;show('chc',!!demo);if(demo){const t0=performance.now();const loop=n=>{if(!choice||choice.demo!==demo)return;const g=artSetup($('chc'),110);DEMO[demo](g,(n-t0)/1000);requestAnimationFrame(loop);};requestAnimationFrame(loop);}const box=$('cho');box.innerHTML='';
   for(const [label,fn] of opts){const b=document.createElement('button');b.className='pill';b.textContent=label;
-    b.addEventListener('click',e=>{e.stopPropagation();audioInit();if(!choice)return;choice=null;show('choice',false);SFX.ka(1,1);fn();wait=0.6;});box.appendChild(b);}
+    b.addEventListener('click',e=>{e.stopPropagation();audioInit();if(!choice)return;choice=null;show('choice',false);show('chc',false);SFX.ka(1,1);fn();wait=0.6;});box.appendChild(b);}
   show('choice',true);}
 function staticCheck(){
   for(let j=tower.length-1;j>=0;j--){let m=0,mx=0;for(let k=j;k<tower.length;k++){const mm=tower[k].sp.k==='S'?0.003:tower[k].sp.w*tower[k].sp.w*tower[k].sp.h;m+=mm;mx+=mm*tower[k].cx;}
@@ -563,6 +592,30 @@ function nextChapter(){
   const ch=CH[chI];chPh='cap';$('banner').dataset.t='';ph=quakePhases((Date.now()%100000)+chI*17);
   $('banner').innerHTML='<span id="yr">'+nowYear+'</span><small id="gen">&nbsp;</small>';$('banner').classList.add('on');
 }
+let act=null;
+function startRepair(ch){
+  if(ch.k==='x'){const had=RUN.wall&&Object.keys(RUN.wall).length;RUN.wall=null;RUN.cut=true;if(S)rebuildKeep();for(let i=0;i<tower.length;i++)if(tower[i].sp.k==='L')glow[i]=1;
+    ch.hold=3.4;chPh='after';chT=0;SFX.ka(1,0.7);
+    $('banner').innerHTML='1936 年<small>'+(had?'你在 1320 年加的带斜撑的泥墙都被拆掉了。梁思成说，这是木塔八百年来最大的厄运':'各层的泥墙被拆掉，换成格子门。梁思成说，这是木塔八百年来最大的厄运')+'</small>';return;}
+  if(ch.act==='brace'){chPh='ask';
+    ask('金朝的工匠来修塔：夹层里要不要斜着加木头？<small>先看看两种做法。加了要多用木料，四个夹层都照你选的做</small>',[
+      ['加，多用点木料',()=>{RUN.brace=true;if(S)rebuildKeep();unlock('ring');for(let i=0;i<tower.length;i++)if(tower[i].sp.k==='D')xray[i]=1.6;repairDone('夹层里加上了斜撑，这种斜着放的木头像一道箍');}],
+      ['不加，省木料',()=>{RUN.brace=false;if(S)rebuildKeep();repairDone('夹层里没加斜撑');}]],'braceDemo');return;}
+  const idx=[];for(let i=0;i<tower.length;i++){const l=tower[i];if(l.sp.k!=='L')continue;const n=idx.length;idx.push(i);}
+  let spots=[];
+  if(ch.act==='wall'){for(const i of idx.slice(1,5))spots.push({i,side:(spots.length%2?1:-1),done:false});act={kind:'wall',spots,t:0,prompt:'点塔上发光的地方，把墙换上'};}
+  else{for(const i of idx.slice(1,3))for(const sd of[-1,1])spots.push({i,side:sd,done:false});act={kind:'fix',spots,t:0,prompt:'点发光的地方，把大梁加固'};}
+  chPh='act';chT=0;$('banner').innerHTML='<span id="yr">'+ch.yt+'</span><small id="gen">'+act.prompt+'</small>';}
+function spotXY(p){const l=tower[p.i];const k=p.i;return [sx(l.cx+X(k)+p.side*l.sp.w*0.3),sy(l.y+l.sp.h*(act.kind==='fix'?0.6:0.3))];}
+function actTap(x,y){if(!act)return;let best=null,bd=48;for(const p of act.spots){if(p.done)continue;const [px,py]=spotXY(p);const d=Math.hypot(px-x,py-y);if(d<bd){bd=d;best=p;}}
+  if(!best){SFX.ka(0.4,0.7);return;}best.done=true;glow[best.i]=1.2;SFX.perfect(act.spots.filter(p=>p.done).length);vib(15);
+  if(act.kind==='wall'){RUN.wall=RUN.wall||{};RUN.wall[best.i]=1;}else{RUN.fix=RUN.fix||{};RUN.fix[best.i]=(RUN.fix[best.i]||0)+1;}
+  if(S)rebuildKeep();burst(tower[best.i].cx,tower[best.i].y+tower[best.i].sp.h*0.4,tower[best.i].sp,true);}
+function endAct(){const n=act.spots.filter(p=>p.done).length,all=n===act.spots.length;
+  if(act.kind==='wall'){if(all)unlock('wall');repairDone(n?'换上了 '+n+' 处带斜撑的泥墙，明层更结实了':'这次没换上墙');}
+  else{if(all)unlock('fix74');repairDone(n?'二层、三层的大梁加固了 '+n+' 处':'这次没加固上');}
+  act=null;}
+function repairDone(txt){const ch=CH[chI];chPh='after';chT=0;ch.hold=2.2;$('banner').innerHTML=ch.yt+'<small>'+txt+'</small>';SFX.tick(7,true);}
 function quakeHit(ch){ // 第一下：镜头猛震、地面扬尘、低沉轰响
   cam.shy+=16+ch.A*3;cam.shx+=10;vib([30,30,60]);
   for(let i=0;i<34;i++)parts.push({k:'dust',x:-1.4+Math.random()*2.8,y:0.01,vx:(Math.random()-0.5)*0.2,vy:0.03+Math.random()*0.06,t:0,life:2.2+Math.random(),r:0.03+Math.random()*0.05});
@@ -681,16 +734,19 @@ function update(dt){
       const from=chI?CH[chI-1].y:1056,u=Math.min(1,chT/1.3);nowYear=Math.round(from+(ch.y-from)*(1-Math.pow(1-u,3)));
       const yr=$('yr');if(yr)yr.textContent=(u>=1&&ch.approx)?ch.yt:nowYear;const gn=$('gen');if(gn){const gens=Math.round((nowYear-from)/25);gn.textContent=gens>=1?'又过了约 '+gens+' 代人':' ';}
       if(u>=1&&!$('banner').dataset.t){$('banner').innerHTML=chapterTitle(ch);$('banner').dataset.t='1';SFX.tick(4,true);}
-      if(chT>2.4){chPh='ev';chT=0;$('banner').dataset.t='';if(ch.k[0]!=='w'){SFX.rumbleStart(ch.A);for(const b of birds)b.fl=1;quakeHit(ch);}
+      if(chT>2.4&&(ch.k==='r'||ch.k==='x')){if(!failed&&!chunk){chT=0;$('banner').dataset.t='';startRepair(ch);}}
+      else if(chT>2.4){chPh='ev';chT=0;$('banner').dataset.t='';if(ch.k[0]!=='w'){SFX.rumbleStart(ch.A);for(const b of birds)b.fl=1;quakeHit(ch);}
         else{shells=[];ch._sched=[];for(let k=0;k<ch.n;k++)ch._sched.push(0.2+Math.random()*(ch.D-0.9));ch._sched.sort((a,b)=>a-b);}}
     }else if(chPh==='ev'){
       if(ch.k[0]!=='w'){env=envFor(chT,ch.D,ch.k);A=ch.A*(hard?1.35:1);}
       else{while(ch._sched.length&&chT>=ch._sched[0]){ch._sched.shift();fireShell(ch);}
         if(Math.random()<dt*3)parts.push({k:'flash',x:-1.0-Math.random()*0.12,y:0.03,t:0,life:0.25});}
-      if(chT>ch.D+(ch.k[0]==='w'?1.2:0.6)&&!failed&&!chunk){SFX.rumbleStop();chPh='after';chT=0;if(chI===0||chI===5)unlock('quake');if(chI===3||chI===4)unlock('war');
+      if(chT>ch.D+(ch.k[0]==='w'?1.2:0.6)&&!failed&&!chunk){SFX.rumbleStop();chPh='after';chT=0;if(ch.y===1305||ch.y===1976)unlock('quake');if(ch.k[0]==='w')unlock('war');if(ch.y===1948&&RUN.cut)unlock('chai');
         $('banner').innerHTML=(ch.approx?ch.yt:ch.y+' 年')+'<small>它挺住了</small>';SFX.tick(7,true);}
-      if(chI===0&&!explained&&!quiz&&chT>1.1&&!failed&&S&&S.n>8){if(quizDone){explained=true;explain={t:0};}else{quiz={};show('quiz',true);}}
-    }else if(chPh==='after'){if(chT>1.1)nextChapter();}
+      if(ch.y===1305&&!explained&&!quiz&&chT>1.1&&!failed&&S&&S.n>8){if(quizDone){explained=true;explain={t:0};}else{quiz={};show('quiz',true);}}
+    }else if(chPh==='act'){act.t+=dt;const left=act.spots.filter(p=>!p.done).length;const g=$('gen');if(g)g.textContent=act.prompt+'（还剩 '+left+' 处）';if(!left||act.t>12)endAct();}
+    else if(chPh==='ask'){}
+    else if(chPh==='after'){if(chT>(ch&&ch.hold||1.1))nextChapter();}
     else if(chPh==='today'){
       const from=CH[CH.length-1].y,u=Math.min(1,chT/1.6);nowYear=Math.round(from+(TODAY-from)*(1-Math.pow(1-u,3)));const yr=$('yr');if(yr)yr.textContent=nowYear;
       if(u>=1&&bgMode!=='day'){bgMode='day';bgCache=null;$('banner').innerHTML='今天<small>它还立在山西应县。塔下的人仰头看，你和师傅搭的那一层层，还在上面。</small>';SFX.bell();}
@@ -771,7 +827,9 @@ function render(){
   drawBase();
   const quaking=st==='quake'?quakeEnv(qT):0;
   for(let i=0;i<tower.length;i++){const l=tower[i],bx=l.cx+X(i-1),tx=l.cx+X(i);
-    setLayerXf(sx(bx),sy(l.y),sx(tx),l.sp.h);drawPiece(l.sp,{qk:quaking,glow:glow[i]||0,xray:Math.min(1,xray[i]||0)});}
+    setLayerXf(sx(bx),sy(l.y),sx(tx),l.sp.h);drawPiece(l.sp,{qk:quaking,glow:glow[i]||0,xray:Math.min(1,xray[i]||0),wall:RUN.wall&&RUN.wall[i],fix:RUN.fix&&RUN.fix[i]});}
+  if(act&&st==='trial'&&chPh==='act'){ctx.setTransform(DPR,0,0,DPR,0,0);const pu=0.5+0.5*Math.sin(nowT*6);for(const p of act.spots){if(p.done)continue;const [px,py]=spotXY(p);
+    ctx.fillStyle='rgba(255,210,122,'+(0.25+0.25*pu)+')';ctx.beginPath();ctx.arc(px,py,16+6*pu,0,6.283);ctx.fill();ctx.strokeStyle='rgba(255,236,190,.95)';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(px,py,11,0,6.283);ctx.stroke();}}
   // 吊着的构件
   if(hang&&st==='build'){const sp=hang.sp,y=topY()+0.30-hang.drop,x=hang.x;
     ctx.setTransform(DPR,0,0,DPR,0,0);ctx.strokeStyle='rgba(60,40,30,.9)';ctx.lineWidth=1.5;
@@ -902,6 +960,15 @@ const ART={
  fork(g,t){const u=(t*0.5)%1.6;JART.fork(g,Math.min(1,u),u>1.1?Math.sin(t*14):0);},
  pin(g,t){const u=(t*0.5)%1.6;JART.pin(g,Math.min(1,u),u>1.1?Math.sin(t*14):0);},
  foot(g,t){const u=(t*0.5)%1.6;JART.foot(g,Math.min(1,u),u>1.05?Math.sin(t*10):0);},
+ wall(g,t){const u=Math.min(1,(t*0.6)%1.6);g.strokeStyle=AW;g.lineWidth=5;g.strokeRect(-40,-30,80,60);g.globalAlpha=u;g.fillStyle='rgba(200,180,150,.5)';g.fillRect(-40,-30,80,60);g.strokeStyle='#ffd27a';g.lineWidth=3;g.beginPath();g.moveTo(-40,30);g.lineTo(40,-30);g.moveTo(40,30);g.lineTo(-40,-30);g.stroke();g.globalAlpha=1;al(g,'窗换成带斜撑的泥墙',0,48);},
+ chai(g,t){const u=(t*0.5)%2,lean=Math.min(1,Math.max(0,u-0.6))*0.12;g.save();g.translate(0,40);for(let i=0;i<5;i++){const w=60-i*8;g.save();g.transform(1,0,-lean,1,0,0);g.fillStyle=i%2?'#7a5630':'#c88a5a';g.fillRect(-w/2+lean*(i*14),-(i+1)*14,w,12);g.restore();}g.restore();al(g,u<0.6?'1936：拆墙':'十几年后：歪了',0,-40,u<0.6?'#ffe3b0':'#ffb39a',11);},
+ fix74(g,t){const u=(Math.sin(t*2)+1)/2;aw(g,-70,-6,140,14,'#7a5630','#4b2414');g.fillStyle='rgba(255,196,110,'+(0.4+0.5*u)+')';g.fillRect(-70,-10,140,6);aw(g,-62,8,14,40);aw(g,48,8,14,40);al(g,'二层、三层的大梁加固',0,-26);},
+ cols(g,t){const R1=50,R2=24,th=Math.PI/8;g.strokeStyle='rgba(210,154,90,.5)';g.lineWidth=1.5;for(const R of[R1,R2]){g.beginPath();for(let i=0;i<=8;i++){const a=th+i*Math.PI/4;g.lineTo(Math.sin(a)*R,-Math.cos(a)*R*0.8+2);}g.stroke();}
+   const ph=Math.floor(t*2)%2;for(let i=0;i<8;i++){const a0=th+i*Math.PI/4,a1=a0+Math.PI/4;for(let j=0;j<3;j++){const u=j/3;const x=Math.sin(a0)*R1*(1-u)+Math.sin(a1)*R1*u,y=-(Math.cos(a0)*R1*(1-u)+Math.cos(a1)*R1*u)*0.8+2;g.fillStyle=ph?'#ffd27a':'#8b3a22';g.beginPath();g.arc(x,y,3.6,0,6.283);g.fill();}
+     g.fillStyle=ph?'#c4683e':'#ffd27a';g.beginPath();g.arc(Math.sin(a0)*R2,-Math.cos(a0)*R2*0.8+2,3.6,0,6.283);g.fill();}
+   al(g,'外圈 24 根',-86,-30,'#ffe3b0',11);al(g,'里圈 8 根',86,-30,'#ffe3b0',11);},
+ dgp(g,t){const u=(Math.sin(t*1.4)+1)/2,e=u*u*(3-2*u);const L=[[-14,14,40,52,0],[-22,22,30,40,1],[-60,60,20,30,2],[-66,-50,12,20,3],[50,66,12,20,3],[-80,80,2,12,4],[-100,100,-12,-2,5]];
+   for(const [x0,x1,y0,y1,o] of L)aw(g,x0,y0-o*7*e,x1-x0,y1-y0,'#c4904f','#8d5a2e');al(g,'斗、拱、昂、枋一层层叠起来',0,-30-e*30,'#ffe3b0',11);},
 };
 const DEMO={
  nailDemo(g,t){const gx=Math.sin(t*3.2)*10;g.fillStyle='#5a4a3a';g.fillRect(-120,40,240,14);
@@ -918,7 +985,7 @@ function artDraw(cv,id,t,locked){const g=artSetup(cv,id in JART?190:110);if(lock
 const CARDS=[
  {id:'dark',h:'开头答对：里面有 9 层',t:'九层藏在五层里',d:'从外面看是 5 层、6 重屋檐。其实每两层中间还夹着一个藏起来的楼层（暗层），一共 9 层。',src:'澎湃新闻',v3:'fujie'},
  {id:'nonail',h:'木块选“像积木一样卡住”',t:'不用铁钉',d:'整座塔的木头靠互相卡住连在一起，不用铁钉。',src:'中新网 2018'},
- {id:'ring',h:'夹层里选“斜着加木头”',t:'夹层像一道箍',d:'暗层里斜着放的木头围成一圈，像给塔身套了个箍，让它不变形。',src:'中新网 2018',v3:'dwall'},
+ {id:'ring',h:'金朝修塔时，夹层里选“加”',t:'夹层像一道箍',d:'夹层（暗层）里斜着放的木头围成一圈，像给塔身套了个箍，让它不变形。金朝修塔时加了这些斜撑。',src:'中新网 2018；腾讯新闻 2026',v3:'dwall'},
  {id:'dg54',h:'第五块卡准',t:'五十四种斗拱',d:'屋檐下一簇簇叠起来的木块叫斗拱，这座塔里有 54 种，样样不同。',src:'中新网 2018',v3:'slab'},
  {id:'rs',h:'第六块卡准',t:'一软一硬',d:'看得见的楼层软一点、会晃；夹层硬一点、箍得住。一软一硬，地震的力就散开了。',src:'光明网 2013',v3:'lwall'},
  {id:'com',h:'连续卡准 3 块',t:'上面要压在正上方',d:'上面那块要落在下面那块的正上方。放得越偏，重量越往一边压，越容易倒。',src:'力学常识'},
@@ -931,6 +998,11 @@ const CARDS=[
  {id:'fork',h:'「亲手拼一拼」拼好叉柱造',t:'柱脚骑在木架上',d:'上一层的柱子，柱脚劈成四瓣，骑在下面斗拱顶上十字交叉的木头上。这种做法叫叉柱造。',src:'《应县木塔结构内力分析》（搜狐转载）',v3:'dbr'},
  {id:'pin',h:'「亲手拼一拼」拼好柱头小榫',t:'柱头的小榫',d:'柱子顶上留一个上细下粗的小榫，穿过横放的木板，插进上面的大木块（栌斗）里。',src:'《应县木塔结构内力分析》（搜狐转载）',v3:'pad'},
  {id:'foot',h:'「亲手拼一拼」拼好柱脚',t:'柱脚只是踩在石头上',d:'最底层的柱子直接踩在石头上，只接触、没拴住。地震时柱脚可能滑一点，把一部分晃动隔开。',src:'《应县木塔结构内力分析》；陈志勇等 2012',v3:'base'},
+ {id:'wall',h:'1320 年把 4 处墙都换上',t:'带斜撑的泥墙',d:'1320 年，工匠把四个明层的直棂窗拆了，换成里面带斜撑的泥墙，让能进人的楼层也更结实。',src:'腾讯新闻 2026《“千岁病人”：应县木塔的修缮难题》'},
+ {id:'chai',h:'泥墙被拆以后，扛过 1948 年的炮弹',t:'拆了墙，塔就歪了',d:'1936 年各层带斜撑的泥墙被拆掉，换成格子门。十几年后，塔身明显歪向东北。梁思成说这是木塔八百年来最大的厄运。',src:'腾讯新闻 2026（引梁思成、莫宗江）'},
+ {id:'fix74',h:'1974 年把 4 处大梁都加固',t:'最大的一次维修',d:'1974 到 1985 年，工匠加固了二层、三层的大梁，这是木塔规模最大的一次维修。',src:'腾讯新闻 2026'},
+ {id:'cols',h:'在 3D 里点“切开看里面”',t:'里外两圈柱子',d:'塔身靠两圈柱子撑着：外圈 24 根，里圈 8 根，两圈套在一起，像两个套着的筒。',src:'梁思成《山西应县佛宫寺辽释迦木塔》',v3:'col'},
+ {id:'dgp',h:'在 3D 里把一朵斗拱一块块看完',t:'斗拱是一层层搭起来的',d:'斗和拱一层层往上叠，昂往外托，枋把一朵朵连成一圈。屋顶的重量顺着它传到柱子上，屋檐也被托得很远。',src:'中国社会科学网 2022',v3:'dgp'},
 ];
 let KS={};try{KS=JSON.parse(localStorage.getItem('ymt-cards')||'{}')||{};}catch(e){}
 let kchipT=0;
@@ -961,91 +1033,225 @@ document.querySelectorAll('#quiz .pill').forEach(b=>b.addEventListener('click',e
   const ok=b.dataset.a==='1';if(ok)unlock('fric');show('quiz',false);quiz=null;quizDone=true;toast(ok?'猜对了！看慢镜头':'其实它是会晃的',!ok);SFX.ka(1,ok?1.1:0.8);
   explained=true;explain={t:0};}));
 
-/* ================= 3D 细看你的塔（three.js） ================= */
-const TAG2CARD={fujie:'dark',lwall:'rs',lbr:'fric',dbr:'fork',dwall:'ring',slab:'dg54',spire:'quake',base:'foot',band:'dove',pad:'pin'};
-const V3={focus:null,on:false,THREE:null,r:null,scene:null,cam:null,hot:[],theta:0.5,phi:0.2,dist:6.2,ty:1.25,ptr:new Map(),last:0,idle:0,built:null};
+/* ================= 3D 细看你的塔（three.js）：整座、拆开、切开、拆斗拱 ================= */
+const TAG2CARD={fujie:'dark',lwall:'rs',lbr:'fric',dbr:'fork',dwall:'ring',slab:'dg54',spire:'quake',base:'foot',band:'dove',pad:'pin',col:'cols'};
+const V3={focus:null,on:false,THREE:null,r:null,scene:null,cam:null,hot:[],theta:0.5,phi:0.2,dist:6.2,ty:1.25,tTy:1.25,tDist:6.2,tPhi:null,ptr:new Map(),last:0,idle:0,built:null,
+  mode:'all',ex:0,cut:0,layers:[],tower:null,dg:null,dgEx:0,dgOpen:false,dgStep:-1,shake:-1,plane:null,mats:[],labs:[],t:0,toastT:0,guided:false};
 let lastBuilt=null; // 这一局搭成的塔（含偏差）
 function loadThree(){if(V3.THREE)return Promise.resolve(V3.THREE);
   const src=$('three-src').textContent;const url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));
   return import(url).then(m=>{V3.THREE=m;return m;});}
 function texCanvas(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);return c;}
 function mkTex(T,canvas,rep){const t=new T.CanvasTexture(canvas);t.wrapS=T.RepeatWrapping;t.repeat.set(rep||8,1);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;}
+const LAYER_TXT={
+ L1:['第一层','能走进去的一层。外面多围了一圈回廊，所以从外面看多一重屋檐。','梁思成《山西应县佛宫寺辽释迦木塔》'],
+ L:['第 N 层','能走进去的一层，外面有一圈屋檐。塔身靠外圈 24 根、里圈 8 根柱子撑着，两圈套在一起。','梁思成《山西应县佛宫寺辽释迦木塔》'],
+ D:['夹层 N（暗层）','藏在两层中间的一层。外面只看得见一圈栏杆，里面有斜着放的木撑，把塔身箍住。','梁思成；中新网 2018'],
+ S:['塔尖','塔最顶上的塔刹。','']};
+const CN='一二三四五';
 function build3D(T){
-  const g=new T.Group(),hot=[];const k8=1/Math.cos(Math.PI/8),TH=Math.PI/8;
+  const g=new T.Group(),tower=new T.Group(),hot=[],layers=[];g.add(tower);const k8=1/Math.cos(Math.PI/8),TH=Math.PI/8;
+  const plane=new T.Plane(new T.Vector3(0,0,-1),50);V3.plane=plane;const mats=[];
   const wallTex=mkTex(T,texCanvas(256,256,(c,w,h)=>{c.fillStyle='#ebe0cb';c.fillRect(0,0,w,h);c.fillStyle='#8b3a22';c.fillRect(0,0,14,h);c.fillRect(w-14,0,14,h);c.fillRect(0,0,w,16);
     c.fillStyle='#3a1a12';c.fillRect(w*0.3,h*0.22,w*0.4,h*0.78);c.fillStyle='rgba(190,120,70,.55)';for(let x=w*0.32;x<w*0.7;x+=w*0.06)c.fillRect(x,h*0.24,3,h*0.74);}));
   const brTex=mkTex(T,texCanvas(256,64,(c,w,h)=>{c.fillStyle='#4b2414';c.fillRect(0,0,w,h);for(let i=0;i<4;i++){const x=w*(i+0.5)/4;c.fillStyle='#c4904f';c.fillRect(x-12,h-16,24,16);c.fillStyle='#a2703b';c.fillRect(x-26,h-26,52,8);c.fillStyle='#c4904f';c.fillRect(x-28,h-36,10,10);c.fillRect(x-5,h-36,10,10);c.fillRect(x+18,h-36,10,10);c.fillStyle='#a2703b';c.fillRect(x-30,h-46,60,8);}
     c.fillStyle='#ad5532';c.fillRect(0,0,w,12);}));
   const railTex=mkTex(T,texCanvas(256,64,(c,w,h)=>{c.clearRect(0,0,w,h);c.fillStyle='#8b3a22';c.fillRect(0,4,w,6);c.fillRect(0,h-10,w,6);c.fillStyle='#5c2414';for(let x=4;x<w;x+=16)c.fillRect(x,4,4,h-8);}));
   const tileTex=mkTex(T,texCanvas(256,128,(c,w,h)=>{c.fillStyle='#414858';c.fillRect(0,0,w,h);c.fillStyle='rgba(255,255,255,.06)';for(let x=0;x<w;x+=8)c.fillRect(x,0,2,h);c.fillStyle='#9c4a2a';c.fillRect(0,h-6,w,6);}));
-  const M=(o)=>new T.MeshStandardMaterial(Object.assign({roughness:0.85,metalness:0.0},o));
-  const cyl=(rt,rb,h,mat,y,x,open)=>{const m=new T.Mesh(new T.CylinderGeometry(rt*k8,rb*k8,h,8,1,!!open,TH),mat);m.position.set(x,y+h/2,0);g.add(m);return m;};
+  const M=(o,noclip)=>{const m=new T.MeshStandardMaterial(Object.assign({roughness:0.85,metalness:0.0,side:T.DoubleSide},o));if(!noclip){m.clippingPlanes=[plane];mats.push(m);}return m;};
+  let P=tower;
+  const cyl=(rt,rb,h,mat,y,x,open)=>{const m=new T.Mesh(new T.CylinderGeometry(rt*k8,rb*k8,h,8,1,!!open,TH),mat);m.position.set(x,y+h/2,0);P.add(m);return m;};
   const roof=(rOut,y0,lift,rTop,y1,x)=>{const pts=[];const n=10;for(let i=0;i<=n;i++){const u=i/n;const r=rOut+(rTop-rOut)*Math.pow(u,0.65);const y=y0-lift*(1-u)*(1-u)+(y1-y0)*Math.pow(u,1.6);pts.push(new T.Vector2(r*k8,y));}
-    pts.push(new T.Vector2(0.001,y1));const m=new T.Mesh(new T.LatheGeometry(pts,8,TH),M({map:tileTex,side:T.DoubleSide}));m.position.x=x;g.add(m);return m;};
-  const mark=(m,tag)=>{m.userData.tag=tag;m.material=m.material.clone();hot.push(m);return m;};
-  // 台基和地面
-  const ground=new T.Mesh(new T.CircleGeometry(6,48),M({color:0x6d5a48}));ground.rotation.x=-Math.PI/2;g.add(ground);
+    pts.push(new T.Vector2(0.001,y1));const m=new T.Mesh(new T.LatheGeometry(pts,8,TH),M({map:tileTex}));m.position.x=x;P.add(m);return m;};
+  const mark=(m,tag)=>{m.userData.tag=tag;m.material=m.material.clone();m.material.clippingPlanes=[plane];mats.push(m.material);hot.push(m);return m;};
+  // 八角形上的柱位：8 个角 + 每边 2 根 = 24；或只要 8 个角
+  const ringPts=(r,per)=>{const out=[],R=r*k8;for(let i=0;i<8;i++){const a0=TH+i*Math.PI/4,a1=a0+Math.PI/4;const p0=[Math.sin(a0)*R,Math.cos(a0)*R],p1=[Math.sin(a1)*R,Math.cos(a1)*R];
+    for(let j=0;j<per;j++){const u=j/per;out.push([p0[0]+(p1[0]-p0[0])*u,p0[1]+(p1[1]-p0[1])*u]);}}return out;};
+  const colGeo=new T.CylinderGeometry(0.016,0.018,1,6);
+  const cols=(pts,h,y,x,mat,tag)=>{const im=new T.InstancedMesh(colGeo,mat,pts.length);const m4=new T.Matrix4();pts.forEach((p,i)=>{m4.makeScale(1,h,1);m4.setPosition(p[0]+x,y+h/2,p[1]);im.setMatrixAt(i,m4);});P.add(im);if(tag)mark(im,tag);return im;};
+  const colOut=M({color:0x8b3a22}),colIn=M({color:0xc4683e});
+  const ground=new T.Mesh(new T.CircleGeometry(6,48),M({color:0x6d5a48},true));ground.rotation.x=-Math.PI/2;g.add(ground);
+  const baseG=new T.Group();tower.add(baseG);P=baseG;
   mark(cyl(0.68,0.68,0.045,M({color:0x7d766b}),0,0),'base');mark(cyl(0.62,0.62,0.045,M({color:0xa59d90}),0.045,0),'base');
   const ringAt=(r,y,x)=>{mark(cyl(r*1.01,r*1.01,0.014,M({color:0x5c2414}),y-0.014,x),'band');mark(cyl(r*1.03,r*1.03,0.01,M({color:0xad5532}),y,x),'pad');};
-  const L=V3.built||ideal();
-  for(const l of L){const sp=l.sp,w=sp.w,h=sp.h,hw=w/2,y=l.y,x=l.cx;
-    if(sp.k==='L'){
-      if(sp.fujie){const c=cyl(w*0.62,w*0.62,h*0.30,M({map:railTex,transparent:true,alphaTest:0.3,side:T.DoubleSide,color:0xffffff}),y,x,true);mark(c,'fujie');
+  const L=V3.built||ideal();let nL=0,nD=0;
+  L.forEach((l,li)=>{const sp=l.sp,w=sp.w,h=sp.h,hw=w/2,y=l.y,x=l.cx;
+    const lg=new T.Group();tower.add(lg);P=lg;let info;
+    if(sp.k==='L'){nL++;info=nL===1?LAYER_TXT.L1:[LAYER_TXT.L[0].replace('N',CN[nL-1]),LAYER_TXT.L[1],LAYER_TXT.L[2]];
+      const floor=cyl(hw*0.97,hw*0.97,0.012,M({color:0x6e4a2e}),y,x);
+      let wy=y,wh=h*0.58;
+      if(sp.fujie){const c=cyl(w*0.62,w*0.62,h*0.30,M({map:railTex,transparent:true,alphaTest:0.3,color:0xffffff}),y,x,true);mark(c,'fujie');
         cyl(w*0.62,w*0.62,h*0.07,M({map:brTex}),y+h*0.30,x);mark(roof(w*0.62+0.08,y+h*0.37,0.03,hw*0.98,y+h*0.47,x),'fujie');
+        cols(ringPts(hw*0.92,3),h*0.70,y,x,colOut,'col');cols(ringPts(hw*0.48,1),h*0.70,y,x,colIn,'col');
         mark(cyl(hw*0.98,hw*0.98,h*0.23,M({map:wallTex}),y+h*0.47,x,true),'lwall');ringAt(hw*0.98,y+h*0.70,x);mark(cyl(hw,hw,h*0.11,M({map:brTex}),y+h*0.70,x),'lbr');roof(hw+0.14,y+h*0.81,0.05,hw*0.88,y+h,x);}
-      else if(sp.top){mark(cyl(hw,hw,h*0.36,M({map:wallTex}),y,x,true),'lwall');ringAt(hw,y+h*0.36,x);mark(cyl(hw,hw,h*0.14,M({map:brTex}),y+h*0.36,x),'lbr');roof(hw+0.15,y+h*0.5,0.06,0.05,y+h,x);}
-      else{mark(cyl(hw,hw,h*0.58,M({map:wallTex}),y,x,true),'lwall');ringAt(hw,y+h*0.58,x);mark(cyl(hw,hw,h*0.2,M({map:brTex}),y+h*0.58,x),'lbr');roof(hw+0.15,y+h*0.78,0.055,hw*0.88,y+h,x);}
-    }else if(sp.k==='D'){
+      else if(sp.top){cols(ringPts(hw*0.92,3),h*0.36,y,x,colOut,'col');cols(ringPts(hw*0.48,1),h*0.36,y,x,colIn,'col');
+        mark(cyl(hw,hw,h*0.36,M({map:wallTex}),y,x,true),'lwall');ringAt(hw,y+h*0.36,x);mark(cyl(hw,hw,h*0.14,M({map:brTex}),y+h*0.36,x),'lbr');roof(hw+0.15,y+h*0.5,0.06,0.05,y+h,x);}
+      else{cols(ringPts(hw*0.92,3),h*0.58,y,x,colOut,'col');cols(ringPts(hw*0.48,1),h*0.58,y,x,colIn,'col');
+        mark(cyl(hw,hw,h*0.58,M({map:wallTex}),y,x,true),'lwall');ringAt(hw,y+h*0.58,x);mark(cyl(hw,hw,h*0.2,M({map:brTex}),y+h*0.58,x),'lbr');roof(hw+0.15,y+h*0.78,0.055,hw*0.88,y+h,x);}
+    }else if(sp.k==='D'){nD++;info=[LAYER_TXT.D[0].replace('N',CN[nD-1]),RUN.brace?LAYER_TXT.D[1]:LAYER_TXT.D[1]+'你这一局没加斜撑，所以这一层里面是空的。',LAYER_TXT.D[2]];
       mark(cyl(hw*0.86,hw*0.86,h*0.36,M({map:brTex}),y,x),'dbr');
       mark(cyl(hw*1.02,hw*1.02,h*0.08,M({color:0xad5532}),y+h*0.36,x),'slab');
-      cyl(hw,hw,h*0.28,M({map:railTex,transparent:true,alphaTest:0.3,side:T.DoubleSide}),y+h*0.44,x,true);
-      const dw=mark(cyl(hw*0.84,hw*0.84,h*0.56,M({map:wallTex,transparent:true,opacity:0.5}),y+h*0.44,x,true),'dwall');
-      if(RUN.brace){const bm=M({color:0xffd27a,emissive:0x553300});const r=hw*0.82*k8;
-        for(let f=0;f<8;f++){const a0=f*Math.PI/4,a1=a0+Math.PI/4;const p0=new T.Vector3(Math.cos(a0)*r+x,y+h*0.46,Math.sin(a0)*r),p1=new T.Vector3(Math.cos(a1)*r+x,y+h*0.98,Math.sin(a1)*r);
-          const d=p1.clone().sub(p0),len=d.length();const b=new T.Mesh(new T.BoxGeometry(0.012,len,0.012),bm);b.position.copy(p0).add(p1).multiplyScalar(0.5);b.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());g.add(b);b.userData.tag='dwall';hot.push(b);}}
-    }else{ // 塔刹
+      cyl(hw,hw,h*0.28,M({map:railTex,transparent:true,alphaTest:0.3}),y+h*0.44,x,true);
+      const iy=y+h*0.44,ih=h*0.56;
+      cols(ringPts(hw*0.82,3),ih,iy,x,colOut,'col');cols(ringPts(hw*0.42,1),ih,iy,x,colIn,'col');
+      mark(cyl(hw*0.84,hw*0.84,ih,M({map:wallTex,transparent:true,opacity:0.5}),iy,x,true),'dwall');
+      if(RUN.brace){const bm=M({color:0xffd27a,emissive:0x553300});const ro=hw*0.82*k8,ri=hw*0.42*k8;
+        const bar=(p0,p1)=>{const d=p1.clone().sub(p0),len=d.length();const b=new T.Mesh(new T.BoxGeometry(0.012,len,0.012),bm);b.position.copy(p0).add(p1).multiplyScalar(0.5);b.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());P.add(b);mark(b,'dwall');};
+        for(let f=0;f<8;f++){const a0=TH+f*Math.PI/4,a1=a0+Math.PI/4;
+          bar(new T.Vector3(Math.sin(a0)*ro+x,iy,Math.cos(a0)*ro),new T.Vector3(Math.sin(a1)*ro+x,iy+ih,Math.cos(a1)*ro));
+          bar(new T.Vector3(Math.sin(a0)*ri+x,iy+ih,Math.cos(a0)*ri),new T.Vector3(Math.sin(a0)*ro+x,iy,Math.cos(a0)*ro));}}
+    }else{info=LAYER_TXT.S;
       const im=M({color:0x3d3531,metalness:0.6,roughness:0.5});cyl(0.05,0.05,h*0.1,im,y,x);
-      const mast=new T.Mesh(new T.CylinderGeometry(0.006,0.006,h*0.75,8),im);mast.position.set(x,y+h*0.55,0);g.add(mast);
-      for(let i=0;i<6;i++){const ring=new T.Mesh(new T.CylinderGeometry(0.036-i*0.003,0.036-i*0.003,0.008,16),im);ring.position.set(x,y+h*(0.3+i*0.075),0);g.add(ring);}
-      const pearl=new T.Mesh(new T.SphereGeometry(0.016,12,10),im);pearl.position.set(x,y+h*0.96,0);g.add(pearl);mark(mast,'spire');}
-  }
-  return {g,hot};
+      const mast=new T.Mesh(new T.CylinderGeometry(0.006,0.006,h*0.75,8),im);mast.position.set(x,y+h*0.55,0);P.add(mast);
+      for(let i=0;i<6;i++){const ring=new T.Mesh(new T.CylinderGeometry(0.036-i*0.003,0.036-i*0.003,0.008,16),im);ring.position.set(x,y+h*(0.3+i*0.075),0);P.add(ring);}
+      const pearl=new T.Mesh(new T.SphereGeometry(0.016,12,10),im);pearl.position.set(x,y+h*0.96,0);P.add(pearl);mark(mast,'spire');}
+    lg.userData={li,info,y,h,x,w};layers.push(lg);});
+  V3.mats=mats;
+  return {g,hot,layers,tower};
 }
+/* ---------- 一朵斗拱，拆成零件 ---------- */
+const DGP=[
+ {n:'柱子和柱头小榫',d:'柱子顶上留一个上细下粗的小榫，等一下要穿过上面的木板，插进大木块里。',s:'《应县木塔结构内力分析》（搜狐转载）',c:'pin'},
+ {n:'横梁（额枋）',d:'柱子和柱子之间用横梁连起来。横梁的头做成燕尾形，从上往下卡进柱顶，横着拽不出来。',s:'《应县木塔结构内力分析》（搜狐转载）',c:'dove'},
+ {n:'横放的木板（普拍枋）',d:'柱顶上横放的一条长木板，上面的大木块就搁在它上面。',s:'《应县木塔结构内力分析》（搜狐转载）'},
+ {n:'大木块（栌斗）',d:'斗拱最下面的大木块。柱头小榫插进它的底部；它和木板之间没钉死，横着的力靠摩擦传过去。',s:'《应县木塔结构内力分析》（搜狐转载）'},
+ {n:'第一层拱',d:'斗上面架着横木，叫拱。一根顺着墙，一根往外伸，往外伸的这根把屋檐托出去。',s:'中国社会科学网 2022《斗拱：最美的建筑构件》'},
+ {n:'小斗',d:'拱的两头垫上小木块（斗），托住上一层的拱。斗和拱就这样一层层往上搭。',s:'中国社会科学网 2022'},
+ {n:'第二层拱',d:'再搭一层拱，伸得更远，屋檐就能挑得更远。应县木塔的斗拱有 54 种搭法。',s:'中国社会科学网 2022；中新网 2018',c:'dg54'},
+ {n:'往下斜的木条（昂）',d:'前头往下斜的长木条叫昂，作用和拱差不多，也是把屋檐往外托。',s:'中国社会科学网 2022'},
+ {n:'长木条（枋）',d:'把一朵朵斗拱串起来、连成一圈的长木条，让它们变成一个整体。',s:'中国社会科学网 2022'},
+ {n:'上一层的柱子（叉柱造）',d:'上一层的柱子，柱脚开十字口分成四瓣，骑在下面斗拱的木头上。',s:'《应县木塔结构内力分析》（搜狐转载）',c:'fork'},
+];
+const DG_SHAKE={n:'晃一晃：斗拱怎么卸力',d:'地震时，斗拱的木块之间会稍微滑一点、互相摩擦，晃动的力气就在这一滑一蹭里慢慢用掉了。',s:'陈志勇等，《力学进展》2012',c:'fric'};
+function buildDG(T){
+  const g=new T.Group(),pcs=[];const S=0.55;
+  const MM=(c)=>new T.MeshStandardMaterial({color:c,roughness:0.8});
+  const W1=0xc4904f,W2=0xa2703b,W3=0x8b3a22;
+  const box=(grp,sx,sy,sz,x,y,z,c,rx)=>{const m=new T.Mesh(new T.BoxGeometry(sx*S,sy*S,sz*S),MM(c));m.position.set(x*S,y*S,z*S);if(rx)m.rotation.x=rx;grp.add(m);return m;};
+  const piece=(i,fn)=>{const grp=new T.Group();fn(grp);grp.userData={i,base:0};g.add(grp);pcs.push(grp);grp.traverse(o=>{if(o.isMesh)o.userData.piece=i;});return grp;};
+  piece(0,p=>{const c=new T.Mesh(new T.CylinderGeometry(0.12*S,0.13*S,0.9*S,16),MM(W3));c.position.y=-0.45*S;p.add(c);
+    const pin=new T.Mesh(new T.CylinderGeometry(0.03*S,0.05*S,0.12*S,4),MM(0xffd27a));pin.rotation.y=Math.PI/4;pin.position.y=0.06*S;p.add(pin);});
+  piece(1,p=>{box(p,0.62,0.13,0.11,-0.43,-0.09,0,W3);box(p,0.62,0.13,0.11,0.43,-0.09,0,W3);box(p,0.08,0.13,0.15,-0.1,-0.09,0,0xffd27a);box(p,0.08,0.13,0.15,0.1,-0.09,0,0xffd27a);});
+  piece(2,p=>{box(p,1.5,0.06,0.3,0,0.03,0,0xad5532);});
+  piece(3,p=>{box(p,0.36,0.1,0.36,0,0.17,0,W1);const b=new T.Mesh(new T.CylinderGeometry(0.2*S,0.14*S,0.06*S,4),MM(W2));b.rotation.y=Math.PI/4;b.position.y=0.09*S;p.add(b);});
+  piece(4,p=>{box(p,0.95,0.1,0.1,0,0.27,0,W2);box(p,0.1,0.1,0.95,0,0.27,0.18,W2);});
+  piece(5,p=>{for(const [x,z] of [[-0.4,0],[0.4,0],[0,0.6],[0,-0.2]])box(p,0.13,0.08,0.13,x,0.36,z,W1);});
+  piece(6,p=>{box(p,1.25,0.1,0.1,0,0.45,0,W2);box(p,0.1,0.1,1.1,0,0.45,0.35,W2);for(const [x,z] of [[-0.55,0],[0.55,0],[0,0.85]])box(p,0.13,0.08,0.13,x,0.54,z,W1);});
+  piece(7,p=>{box(p,0.1,0.1,1.5,0,0.66,0.35,0x9b5a33,-0.32);});
+  piece(8,p=>{box(p,2.4,0.12,0.12,0,0.84,0,W3);box(p,0.12,0.12,0.6,0,0.84,0,W3);});
+  piece(9,p=>{for(const [x,z] of [[-1,-1],[1,-1],[-1,1],[1,1]])box(p,0.085,0.16,0.085,x*0.055,0.98,z*0.055,W3);
+    const c=new T.Mesh(new T.CylinderGeometry(0.11*S,0.115*S,0.6*S,16),MM(W3));c.position.y=1.36*S;p.add(c);});
+  g.position.y=0.62;g.visible=false;return {g,pcs};
+}
+function v3Toast(s){const e=$('v3toast');e.textContent=s;e.classList.add('on');V3.toastT=2.6;}
+function v3Unlock(id){if(KS[id])return;unlock(id);const c=CARDS.find(x=>x.id===id);if(c)v3Toast('解锁知识卡 · '+c.t);$('kchip').classList.remove('on');}
 function v3Info(card){const box=$('v3info');box.innerHTML=KS[card.id]?'<b>'+card.t+'</b><span>'+card.d+'</span><i>出处：'+card.src+'</i>':'<b>这里还没挣到</b><span>怎么拿：'+card.h+'</span>';box.classList.remove('hide');}
-function openV3(focus){V3.focus=focus||null;
+function v3Box(t,d,s,extra){const box=$('v3info');box.innerHTML='<b>'+t+'</b><span>'+d+'</span>'+(extra?'<span class="ex">'+extra+'</span>':'')+(s?'<i>出处：'+s+'</i>':'');box.classList.remove('hide');}
+const MODE_CAP={all:'单指拖动转着看，双指缩放；发光的地方是你挣到的，点一下看是什么',
+  ex:'每一层都抬起来了：5 个大层中间夹着 4 个夹层（暗层）。点一层看它是什么',
+  cut:'塔被切开了一半：深红的是外圈 24 根柱子，浅红的是里圈 8 根，金色的是夹层里的斜撑。转一转，切口一直对着你',
+  dg:'屋檐下的一朵斗拱。点“拆开”，再点“下一块”一块块看'};
+function setMode(m,arg){V3.mode=m;V3.focus=null;$('v3info').classList.add('hide');
+  document.querySelectorAll('#v3m .pill').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+  $('v3sub').textContent=(m==='cut'&&!RUN.brace)?MODE_CAP.cut.replace('，金色的是夹层里的斜撑','。你这局没加斜撑，夹层里是空的'):MODE_CAP[m];
+  $('v3dg').classList.toggle('hide',m!=='dg');$('v3').classList.toggle('dgm',m==='dg');
+  if(V3.tower)V3.tower.visible=m!=='dg';if(V3.dg)V3.dg.g.visible=m==='dg';
+  V3.tPhi=null;
+  if(m==='all'){V3.tTy=1.25;V3.tDist=6.2;}
+  else if(m==='ex'){V3.tTy=1.95;V3.tDist=8.8;V3.tPhi=0.12;}
+  else if(m==='cut'){V3.tTy=1.2;V3.tDist=5.0;V3.tPhi=0.18;}
+  else if(m==='dg'){V3.tTy=1.0;V3.tDist=3.6;V3.tPhi=0.3;V3.dgStep=-1;V3.dgOpen=false;$('v3open').textContent='拆开';V3.shake=-1;
+    if(typeof arg==='number'){V3.dgOpen=true;$('v3open').textContent='合上';dgShow(arg);}else if(arg==='shake')dgShake();}
+  if(m==='cut')V3.cutStart=V3.t;
+  SFX.ka(0.5,1.2);}
+function dgShow(i){V3.dgStep=i;const p=DGP[i];const c=p.c&&CARDS.find(x=>x.id===p.c);
+  v3Box((i+1)+' / '+DGP.length+'　'+p.n,p.d,p.s,c?(KS[c.id]?'对应知识卡：'+c.t:'这张卡还没挣到，怎么拿：'+c.h):'');
+  V3.tTy=0.62+(V3.dg.pcs[i].userData.cy||0.6)+i*0.09-0.32;V3.tDist=3.4;if(i===DGP.length-1)v3Unlock('dgp');}
+function dgShake(){V3.shake=V3.t;const c=CARDS.find(x=>x.id==='fric');v3Box(DG_SHAKE.n,DG_SHAKE.d,DG_SHAKE.s,KS.fric?'对应知识卡：'+c.t:'这张卡还没挣到，怎么拿：'+c.h);}
+const V3_FOCUS={dgp:['dg',0],dbr:['dg',9],pad:['dg',0],band:['dg',1],slab:['dg',6],lbr:['dg','shake'],dwall:['cut'],col:['cut']};
+function openV3(focus){V3.focus=null;
   show('v3',true);$('v3msg').textContent='正在搭 3D 的塔……';V3.on=true;$('v3info').classList.add('hide');
   loadThree().then(T=>{
     const c=$('v3c');if(!V3.r){try{V3.r=new T.WebGLRenderer({canvas:c,antialias:true});}catch(e){$('v3msg').textContent='这台设备打不开 3D 画面。';return;}
-      V3.r.setPixelRatio(Math.min(2,devicePixelRatio||1));V3.r.outputColorSpace=T.SRGBColorSpace;V3.r.toneMapping=T.ACESFilmicToneMapping;bindV3(c);}
-    V3.scene=new T.Scene();V3.scene.background=new T.Color(0x2a2f4a);V3.scene.fog=new T.Fog(0x2a2f4a,6,14);
+      V3.r.setPixelRatio(Math.min(1.75,devicePixelRatio||1));V3.r.outputColorSpace=T.SRGBColorSpace;V3.r.toneMapping=T.ACESFilmicToneMapping;V3.r.localClippingEnabled=true;bindV3(c);}
+    V3.scene=new T.Scene();V3.scene.background=new T.Color(0x2a2f4a);V3.scene.fog=new T.Fog(0x2a2f4a,7,16);
     V3.scene.add(new T.HemisphereLight(0xc7d2ff,0x6d5a48,1.1));const sun=new T.DirectionalLight(0xffd2a0,2.2);sun.position.set(3,4,2);V3.scene.add(sun);
-    const b=build3D(T);V3.scene.add(b.g);V3.hot=b.hot;
-    V3.cam=new T.PerspectiveCamera(40,1,0.05,50);$('v3msg').textContent='';V3.dist=6.2;V3.ty=1.25;V3.phi=0.2;
-    if(V3.focus){const m=V3.hot.find(o=>o.userData.tag===V3.focus);if(m){const bb=new T.Box3().setFromObject(m),cc=bb.getCenter(new T.Vector3());V3.ty=cc.y;V3.dist=2.4;V3.phi=0.15;V3.idle=-6;}const card=CARDS.find(c=>c.id===TAG2CARD[V3.focus]);if(card)v3Info(card);}V3.last=performance.now();requestAnimationFrame(v3Frame);
+    const b=build3D(T);V3.scene.add(b.g);V3.hot=b.hot;V3.layers=b.layers;V3.tower=b.tower;
+    V3.dg=buildDG(T);V3.scene.add(V3.dg.g);V3.dg.g.updateMatrixWorld(true);for(const p of V3.dg.pcs){const bb=new T.Box3().setFromObject(p);p.userData.cy=(bb.min.y+bb.max.y)/2-0.62;}
+    V3.cam=new T.PerspectiveCamera(40,1,0.05,60);$('v3msg').textContent='';V3.dist=6.2;V3.ty=1.25;V3.phi=0.2;V3.ex=0;V3.cut=0;V3.dgEx=0;
+    buildLabels();
+    const fm=focus&&V3_FOCUS[focus];
+    if(fm){setMode(fm[0],fm[1]);if(fm[0]==='cut'){const card=CARDS.find(c=>c.id===TAG2CARD[focus]);if(card)v3Info(card);V3.focus=focus;}}
+    else{setMode('all');if(focus){V3.focus=focus;const m=V3.hot.find(o=>o.userData.tag===focus);if(m){const bb=new T.Box3().setFromObject(m),cc=bb.getCenter(new T.Vector3());V3.tTy=cc.y;V3.tDist=2.6;V3.tPhi=0.15;V3.idle=-6;}const card=CARDS.find(c=>c.id===TAG2CARD[focus]);if(card)v3Info(card);}}
+    V3.ty=V3.tTy;V3.dist=V3.tDist;if(V3.tPhi!=null)V3.phi=V3.tPhi;
+    v3Guide();V3.last=performance.now();requestAnimationFrame(v3Frame);
   }).catch(e=>{$('v3msg').textContent='这台设备打不开 3D 画面。';});
 }
-function v3Frame(now){if(!V3.on||!V3.r)return;const T=V3.THREE,dt=Math.min(0.05,(now-V3.last)/1000);V3.last=now;V3.idle+=dt;
+function v3Guide(){let seen=false;try{seen=localStorage.getItem('ymt-v3g')==='1';}catch(e){}
+  if(seen||V3.mode!=='all')return;$('v3hint').classList.remove('hide');V3.guideT=V3.t;V3.guided=true;}
+function v3GuideDone(){if(!V3.guided)return;V3.guided=false;$('v3hint').classList.add('hide');try{localStorage.setItem('ymt-v3g','1');}catch(e){}
+  $('v3m').classList.add('nudge');setTimeout(()=>$('v3m').classList.remove('nudge'),2600);v3Toast('试试下面的按钮，把塔拆开看');}
+function buildLabels(){const box=$('v3lab');box.innerHTML='';V3.labs=[];
+  V3.layers.forEach(lg=>{const e=document.createElement('span');e.textContent=lg.userData.info[0];box.appendChild(e);V3.labs.push({e,o:lg,kind:'layer'});});
+  V3.dg.pcs.forEach((p,i)=>{const e=document.createElement('span');e.className='c';e.textContent=DGP[i].n;box.appendChild(e);V3.labs.push({e,o:p,kind:'dg'});});}
+const ease=u=>u<0?0:u>1?1:u*u*(3-2*u);
+function v3Frame(now){if(!V3.on||!V3.r)return;const T=V3.THREE,dt=Math.min(0.05,(now-V3.last)/1000);V3.last=now;V3.idle+=dt;V3.t+=dt;
   const c=$('v3c'),w=c.clientWidth,h=c.clientHeight;if(c.width!==Math.round(w*V3.r.getPixelRatio())){V3.r.setSize(w,h,false);}
-  V3.cam.aspect=w/h;V3.cam.updateProjectionMatrix();if(V3.idle>2.5&&V3.ptr.size===0)V3.theta+=dt*0.25;
-  const d=V3.dist;V3.cam.position.set(Math.sin(V3.theta)*Math.cos(V3.phi)*d,V3.ty+Math.sin(V3.phi)*d,Math.cos(V3.theta)*Math.cos(V3.phi)*d);V3.cam.lookAt(0,V3.ty,0);
-  const pulse=0.25+0.2*Math.sin(now/300);const fp=0.5+0.5*Math.sin(now/160);for(const m of V3.hot){const tg=m.userData.tag,ok=KS[TAG2CARD[tg]];if(m.material.emissive){if(V3.focus===tg)m.material.emissive.setRGB(fp*0.9,fp*0.55,fp*0.15);else m.material.emissive.setRGB(ok?pulse:0,ok?pulse*0.6:0,ok?pulse*0.2:0);}}
-  V3.r.render(V3.scene,V3.cam);requestAnimationFrame(v3Frame);}
+  if(V3.toastT>0){V3.toastT-=dt;if(V3.toastT<=0)$('v3toast').classList.remove('on');}
+  if(V3.guided&&V3.t-V3.guideT>5)v3GuideDone();
+  V3.cam.aspect=w/h;V3.cam.updateProjectionMatrix();if(V3.idle>2.5&&V3.ptr.size===0&&V3.mode!=='cut')V3.theta+=dt*0.22;
+  const k=1-Math.exp(-dt*4);V3.ty+=(V3.tTy-V3.ty)*k;V3.dist+=(V3.tDist-V3.dist)*k;if(V3.tPhi!=null&&V3.ptr.size===0){V3.phi+=(V3.tPhi-V3.phi)*k;if(Math.abs(V3.tPhi-V3.phi)<0.01)V3.tPhi=null;}
+  // 拆开：每层往上抬
+  const exT=V3.mode==='ex'?1:0;V3.ex+=(exT-V3.ex)*(1-Math.exp(-dt*3.2));const ge=ease(V3.ex)*0.2;
+  V3.layers.forEach((lg,i)=>{lg.position.y=(i+1)*ge;});
+  // 切开：切口跟着镜头
+  const cutT=V3.mode==='cut'?1:0;V3.cut+=(cutT-V3.cut)*(1-Math.exp(-dt*2.6));
+  const dx=Math.sin(V3.theta),dz=Math.cos(V3.theta);V3.plane.normal.set(-dx,0,-dz);V3.plane.constant=V3.cut<0.01?50:0.8-0.8*ease(V3.cut);
+  if(V3.mode==='cut'&&V3.cut>0.9&&!KS.cols)v3Unlock('cols');
+  // 斗拱：拆开、晃一晃
+  if(V3.dg){const dT=V3.dgOpen?1:0;V3.dgEx+=(dT-V3.dgEx)*(1-Math.exp(-dt*3.5));const de=ease(V3.dgEx);
+    const sh=V3.shake>=0?Math.max(0,1-(V3.t-V3.shake)/3.2):0;
+    V3.dg.pcs.forEach((p,i)=>{p.position.y=i*0.09*de;p.position.x=sh?Math.sin((V3.t-V3.shake)*9-i*0.35)*0.012*i*sh:0;
+      const hi=V3.dgStep===i;p.traverse(o=>{if(o.isMesh){const e=o.material.emissive;if(hi){const f=0.35+0.25*Math.sin(now/160);e.setRGB(f,f*0.6,f*0.15);}else e.setRGB(0,0,0);}});});
+    if(sh===0&&V3.shake>=0)V3.shake=-1;}
+  const d=V3.dist;V3.cam.position.set(dx*Math.cos(V3.phi)*d,V3.ty+Math.sin(V3.phi)*d,dz*Math.cos(V3.phi)*d);V3.cam.lookAt(0,V3.ty,0);
+  const pulse=0.25+0.2*Math.sin(now/300);const fp=0.5+0.5*Math.sin(now/160);for(const m of V3.hot){const tg=m.userData.tag,ok=KS[TAG2CARD[tg]];if(m.material.emissive){if(V3.focus===tg)m.material.emissive.setRGB(fp*0.9,fp*0.55,fp*0.15);else if(tg==='col'||V3.mode==='ex')m.material.emissive.setRGB(0,0,0);else m.material.emissive.setRGB(ok?pulse:0,ok?pulse*0.6:0,ok?pulse*0.2:0);}}
+  V3.r.render(V3.scene,V3.cam);
+  // 名字标签（放在塔的右边，跟着镜头）
+  const rx=dz,rz=-dx,q=new T.Vector3();for(const L of V3.labs){let on=false;
+    if(L.kind==='layer'&&V3.mode==='ex'&&V3.ex>0.6){const u=L.o.userData,off=u.w*0.56+0.06;q.set(u.x+rx*off,u.y+u.h*0.5+L.o.position.y,rz*off);on=true;}
+    else if(L.kind==='dg'&&V3.mode==='dg'&&V3.dgEx>0.6&&V3.dgStep===V3.dg.pcs.indexOf(L.o)){q.set(0,0.62+L.o.userData.cy+L.o.position.y+0.13,0);on=true;}
+    if(on){q.project(V3.cam);if(q.z>1)on=false;else{L.e.style.left=((q.x+1)/2*w)+'px';L.e.style.top=((1-q.y)/2*h)+'px';}}
+    L.e.style.display=on?'block':'none';
+    L.e.classList.toggle('on',L.kind==='dg'?V3.dgStep===V3.dg.pcs.indexOf(L.o):V3.selLayer===L.o);}
+  requestAnimationFrame(v3Frame);}
 function bindV3(c){
   let down=null;
-  c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);V3.ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});V3.idle=0;if(V3.ptr.size===1)down={x:e.clientX,y:e.clientY,t:performance.now()};else down=null;});
+  c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);V3.ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});V3.idle=0;V3.tPhi=null;if(V3.ptr.size===1)down={x:e.clientX,y:e.clientY,t:performance.now()};else down=null;});
   c.addEventListener('pointermove',e=>{const p=V3.ptr.get(e.pointerId);if(!p)return;
-    if(V3.ptr.size===1){V3.theta-=(e.clientX-p.x)*0.008;V3.phi=Math.max(0.02,Math.min(1.25,V3.phi+(e.clientY-p.y)*0.006));}
+    if(V3.ptr.size===1){const mx=e.clientX-p.x,my=e.clientY-p.y;V3.theta-=mx*0.008;V3.phi=Math.max(0.02,Math.min(1.25,V3.phi+my*0.006));if(Math.hypot(mx,my)>2&&V3.guided)v3GuideDone();}
     else if(V3.ptr.size===2){const ps=[...V3.ptr.values()];const d0=Math.hypot(ps[0].x-ps[1].x,ps[0].y-ps[1].y);p.x=e.clientX;p.y=e.clientY;const ps2=[...V3.ptr.values()];const d1=Math.hypot(ps2[0].x-ps2[1].x,ps2[0].y-ps2[1].y);
-      if(d0>0)V3.dist=Math.max(1.4,Math.min(9,V3.dist*d0/d1));return;}
+      if(d0>0){V3.dist=Math.max(1.2,Math.min(11,V3.dist*d0/d1));V3.tDist=V3.dist;}return;}
     p.x=e.clientX;p.y=e.clientY;});
   const up=e=>{V3.ptr.delete(e.pointerId);if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<8&&performance.now()-down.t<400)pickV3(e.clientX,e.clientY);down=null;};
   c.addEventListener('pointerup',up);c.addEventListener('pointercancel',e=>{V3.ptr.delete(e.pointerId);down=null;});
-  c.addEventListener('wheel',e=>{e.preventDefault();V3.dist=Math.max(1.4,Math.min(9,V3.dist*(1+e.deltaY*0.001)));},{passive:false});
+  c.addEventListener('wheel',e=>{e.preventDefault();V3.dist=Math.max(1.2,Math.min(11,V3.dist*(1+e.deltaY*0.001)));V3.tDist=V3.dist;},{passive:false});
 }
+function layerOf(o){while(o){if(V3.layers.includes(o))return o;o=o.parent;}return null;}
 function pickV3(x,y){const T=V3.THREE,c=$('v3c'),r=c.getBoundingClientRect();const v=new T.Vector2((x-r.left)/r.width*2-1,-((y-r.top)/r.height)*2+1);
-  const rc=new T.Raycaster();rc.setFromCamera(v,V3.cam);const hit=rc.intersectObjects(V3.hot,false)[0];const box=$('v3info');
-  if(!hit){box.classList.add('hide');return;}const card=CARDS.find(c=>c.id===TAG2CARD[hit.object.userData.tag]);if(!card)return;V3.focus=hit.object.userData.tag;
-  v3Info(card);SFX.ka(0.6,1.1);}
+  const rc=new T.Raycaster();rc.setFromCamera(v,V3.cam);const box=$('v3info');
+  if(V3.mode==='dg'){const hit=rc.intersectObjects(V3.dg.pcs,true)[0];if(!hit){box.classList.add('hide');V3.dgStep=-1;return;}if(!V3.dgOpen){V3.dgOpen=true;$('v3open').textContent='合上';}dgShow(hit.object.userData.piece);SFX.ka(0.6,1.1);return;}
+  const keep=h=>V3.cut<0.01||V3.plane.distanceToPoint(h.point)>=-0.002;
+  const hits=rc.intersectObjects(V3.mode==='ex'?V3.layers:V3.tower.children,true).filter(keep);const hit=hits[0];
+  if(!hit){box.classList.add('hide');V3.selLayer=null;V3.focus=null;return;}
+  if(V3.mode==='ex'){const lg=layerOf(hit.object);if(!lg)return;V3.selLayer=lg;const u=lg.userData.info;v3Box(u[0],u[1],u[2]);SFX.ka(0.6,1.1);return;}
+  const tag=hit.object.userData.tag;const card=tag&&CARDS.find(c=>c.id===TAG2CARD[tag]);
+  if(card){V3.focus=tag;v3Info(card);SFX.ka(0.6,1.1);return;}
+  const lg=layerOf(hit.object);if(lg){const u=lg.userData.info;v3Box(u[0],u[1],u[2]);V3.focus=null;}}
+document.querySelectorAll('#v3m .pill').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();if(V3.guided)v3GuideDone();setMode(b.dataset.m);}));
+$('v3open').addEventListener('click',e=>{e.stopPropagation();V3.dgOpen=!V3.dgOpen;$('v3open').textContent=V3.dgOpen?'合上':'拆开';if(!V3.dgOpen){V3.dgStep=-1;$('v3info').classList.add('hide');V3.tTy=1.0;V3.tDist=3.6;}else{V3.tTy=1.35;V3.tDist=4.4;}SFX.ka(0.5,1.0);});
+$('v3next').addEventListener('click',e=>{e.stopPropagation();if(!V3.dgOpen){V3.dgOpen=true;$('v3open').textContent='合上';}dgShow((V3.dgStep+1)%DGP.length);SFX.ka(0.6,1.15);});
+$('v3shake').addEventListener('click',e=>{e.stopPropagation();dgShake();SFX.ka(0.4,0.8);});
 $('rD').addEventListener('click',e=>{e.stopPropagation();audioInit();openV3(null);});
 $('v3x').addEventListener('click',e=>{e.stopPropagation();V3.on=false;show('v3',false);});
 
