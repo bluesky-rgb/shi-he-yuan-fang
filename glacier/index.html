@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>诗和远方 · 冰川</title>
-<meta name="claude:search" content="一个可以交互的三维冰川场景：冰湖边一个人看着水面，水里有人、冰崖和雪山的倒影，冷天里能看到人呼出的白气，可以打开风声和冰响。可以在冰湖、冰崖崩解、冰瀑、辽阔冰原和冰洞五个机位间切换，拖动时间看日照金山，拖动冻结看湖面结冰，点水面起涟漪。全部用实时光线步进渲染，像一幅会动的冰川风景画。">
+<meta name="claude:search" content="一条可以自己走的三维冰川之路：从天没亮的冰湖出发，经过冰崖、冰舌、冰洞、冰瀑，走到冰原，正好赶上日照金山，最后回望整条冰川。往上拖动向前走，左右划着看四周，点水面起涟漪。人是一个小小的深色剪影，湖里有倒影，冷天里能看到呼出的白气，可以打开风声和冰响。">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#05080d;overflow:hidden;font-family:-apple-system,"PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Microsoft YaHei",sans-serif;color:#eef4f8;-webkit-user-select:none;user-select:none;touch-action:none}
@@ -17,46 +17,48 @@ html,body{margin:0;height:100%;background:#05080d;overflow:hidden;font-family:-a
 .top{position:fixed;left:max(18px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));pointer-events:none;text-shadow:0 1px 8px rgba(0,0,0,.45)}
 .top .k{font-size:12px;letter-spacing:.3em;opacity:.75}
 .top .n{font-size:24px;letter-spacing:.35em;font-weight:300;margin-top:2px}
-#cap{position:fixed;right:max(16px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));width:min(330px,calc(100vw - 32px));background:rgba(8,16,24,.42);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px 14px;font-size:13.5px;line-height:1.65;transition:opacity .5s}
-#cap h3{margin:0 0 2px;font-size:15px;font-weight:600;letter-spacing:.1em}
-#cap .ref{font-size:11.5px;opacity:.65;margin-bottom:6px}
-#cap p{margin:0}
-#cap.min p,#cap.min .ref,#cap.min #gold{display:none!important}
-#cap .x{position:absolute;right:10px;top:8px;font-size:12px;opacity:.6;cursor:pointer;padding:4px}
-#gold{margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.12);display:none;color:#ffd99a}
-#bar{position:fixed;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;align-items:center;width:min(900px,calc(100vw - 24px))}
-#st{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
-#st button{appearance:none;border:1px solid rgba(255,255,255,.2);background:rgba(8,16,24,.42);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#eef4f8;border-radius:999px;padding:9px 15px;font-size:14px;letter-spacing:.12em;font-family:inherit}
-#st button.on{background:rgba(220,240,255,.9);color:#0b1a26;border-color:transparent}
-.sl{display:flex;gap:10px;width:100%;justify-content:center;flex-wrap:wrap}
-.sl label{display:flex;align-items:center;gap:10px;background:rgba(8,16,24,.42);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:7px 14px;font-size:13px;letter-spacing:.08em}
-.sl label b{font-weight:500;min-width:4.5em;text-align:right;opacity:.9}
-input[type=range]{-webkit-appearance:none;appearance:none;width:min(160px,20vw);height:22px;background:transparent}
+#tools{position:fixed;left:max(18px,env(safe-area-inset-left));top:calc(max(14px,env(safe-area-inset-top)) + 62px);display:flex;gap:8px}
+#tools button,#todauto{appearance:none;border:1px solid rgba(255,255,255,.2);background:rgba(8,16,24,.38);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#eef4f8;border-radius:999px;padding:8px 14px;min-height:36px;font-size:13px;letter-spacing:.12em;font-family:inherit}
+#panel{position:fixed;left:max(18px,env(safe-area-inset-left));top:calc(max(14px,env(safe-area-inset-top)) + 108px);display:none;flex-direction:column;gap:8px;align-items:flex-start}
+#panel.on{display:flex}
+#panel label{display:flex;align-items:center;gap:10px;background:rgba(8,16,24,.45);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:7px 14px;font-size:13px;letter-spacing:.08em}
+#panel label b{font-weight:500;min-width:4.5em;text-align:right;opacity:.9}
+input[type=range]{-webkit-appearance:none;appearance:none;width:min(180px,34vw);height:28px;background:transparent}
 input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:2px;background:rgba(255,255,255,.35)}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#f2f8fc;margin-top:-8.5px;box-shadow:0 1px 6px rgba(0,0,0,.4)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#f2f8fc;margin-top:-9.5px;box-shadow:0 1px 6px rgba(0,0,0,.4)}
 input[type=range]::-moz-range-track{height:3px;background:rgba(255,255,255,.35)}
-input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#f2f8fc;border:0}
-#sunbtn{appearance:none;border:0;background:rgba(255,214,150,.9);color:#3a2306;border-radius:999px;padding:4px 10px;font-size:12px;font-family:inherit;letter-spacing:.1em}
-#snd{position:fixed;left:max(18px,env(safe-area-inset-left));top:calc(max(14px,env(safe-area-inset-top)) + 62px);appearance:none;border:1px solid rgba(255,255,255,.2);background:rgba(8,16,24,.42);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#eef4f8;border-radius:999px;padding:8px 14px;min-height:36px;font-size:13px;letter-spacing:.12em;font-family:inherit}
-#hint{position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);font-size:14px;letter-spacing:.2em;background:rgba(8,16,24,.4);padding:8px 16px;border-radius:999px;pointer-events:none;opacity:0;transition:opacity 1s}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#f2f8fc;border:0}
+#cap{position:fixed;left:max(22px,env(safe-area-inset-left));bottom:calc(max(14px,env(safe-area-inset-bottom)) + 64px);width:min(440px,calc(100vw - 44px));pointer-events:none;text-shadow:0 1px 10px rgba(0,0,0,.55),0 0 2px rgba(0,0,0,.4);opacity:0;transition:opacity .9s}
+#cap.on{opacity:1}
+#capt{font-size:20px;letter-spacing:.3em;font-weight:400}
+#capp{margin:6px 0 4px;font-size:14.5px;line-height:1.7}
+#cap .ref{font-size:11.5px;opacity:.72;letter-spacing:.04em}
+#route{position:fixed;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));width:min(620px,calc(100vw - 28px))}
+#dots{position:relative;display:flex;justify-content:space-between;align-items:flex-start;padding-top:2px}
+#dots:before{content:"";position:absolute;left:14px;right:14px;top:15px;height:1px;background:rgba(255,255,255,.35)}
+#dots .fill{position:absolute;left:14px;top:15px;height:2px;background:#eaf4fb;border-radius:1px}
+#dots button{position:relative;appearance:none;border:0;background:none;color:#eef4f8;font-family:inherit;font-size:12px;letter-spacing:.12em;display:flex;flex-direction:column;align-items:center;gap:7px;padding:8px 2px;min-width:44px;opacity:.72;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+#dots button i{display:block;width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.55);box-shadow:0 0 0 3px rgba(8,16,24,.35)}
+#dots button.on{opacity:1}
+#dots button.on i{background:#fff;transform:scale(1.5)}
+#hint{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);font-size:15px;letter-spacing:.2em;background:rgba(8,16,24,.42);padding:10px 18px;border-radius:999px;pointer-events:none;opacity:0;transition:opacity 1s;white-space:nowrap}
 #nogl{position:fixed;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:30px;line-height:1.8}
-@media (max-width:700px){#cap{top:auto;bottom:150px;right:12px}.top .n{font-size:20px}input[type=range]{width:34vw}}
+@media (max-width:700px){.top .n{font-size:20px}#dots button{font-size:11px;min-width:36px}}
 </style>
 </head>
 <body>
 <canvas id="gl"></canvas>
 <div id="fade"></div>
 <div class="top"><div class="k">诗和远方 · 第二季</div><div class="n">冰川</div></div>
-<button id="snd">声音 · 关</button>
-<div id="cap"><span class="x" id="capx">收起</span><h3 id="capt"></h3><div class="ref" id="capr"></div><p id="capp"></p><div id="gold">日照金山：太阳刚露头时，光贴着地平线照过来，只有最高的雪峰被照到。峰顶先变成金色，山谷和冰湖还在蓝色的影子里，只有几分钟。</div></div>
-<div id="bar">
-  <div id="st"></div>
-  <div class="sl">
-    <label>时间 <input id="tod" type="range" min="0" max="1000" value="0"><b id="todl">黎明</b> <button id="sunbtn">看日出</button></label>
-    <label>冻结 <input id="frz" type="range" min="0" max="1000" value="0"><b id="frzl">融水</b></label>
-  </div>
+<div id="tools"><button id="snd">声音 · 关</button><button id="adj">调节</button></div>
+<div id="panel">
+  <label>时间 <input id="tod" type="range" min="0" max="1000" value="0"><b id="todl">黎明</b></label>
+  <label>冻结 <input id="frz" type="range" min="0" max="1000" value="0"><b id="frzl">融水</b></label>
+  <button id="todauto">时间跟着路走</button>
 </div>
-<div id="hint">拖动换角度 · 点水面起涟漪</div>
+<div id="cap"><div id="capt"></div><p id="capp"></p><div class="ref" id="capr"></div></div>
+<div id="route"><div id="dots"></div></div>
+<div id="hint">往上拖动，向前走 · 左右划，看四周</div>
 <div id="load"><div class="t">冰川</div><div class="s">正在把冰川搬过来…</div></div>
 <div id="nogl">这台设备的浏览器没有打开 WebGL，看不到三维画面。<br>可以换 Safari 或 Chrome 再试。</div>
 
@@ -68,7 +70,7 @@ precision highp float;
 uniform vec2 uRes;uniform float uTime;uniform int uMode;
 uniform vec3 uCam;uniform vec3 uTar;uniform float uFov;
 uniform vec3 uSun;uniform vec3 uSunC;uniform vec3 uSkyZ;uniform vec3 uSkyH;uniform float uGold;
-uniform float uFreeze;uniform float uExp;uniform vec4 uPer;uniform vec4 uPose;
+uniform float uFreeze;uniform float uExp;uniform float uShowP;uniform vec4 uPer;uniform vec4 uPose;
 uniform vec4 uRip[6];uniform vec4 uBerg[12];uniform vec4 uBergS[12];
 uniform sampler2D uNoise;
 
@@ -83,13 +85,15 @@ float fbm(vec2 p,int o){float s=0.,a=.5;for(int i=0;i<7;i++){if(i>=o)break;s+=a*
 float rdg(vec2 p,int o){float s=0.,a=.5;for(int i=0;i<7;i++){if(i>=o)break;float n=1.-abs(2.*n2(p)-1.);s+=a*n*n;p=M2*p;a*=.5;}return s;}
 vec3 n2d(vec2 x){vec2 p=floor(x),f=fract(x);vec2 u=f*f*(3.-2.*f),du=6.*f*(1.-f);vec4 v=texture2D(uNoise,(p+.5)/256.);float k=v.x-v.y-v.z+v.w;return vec3(v.x+(v.y-v.x)*u.x+(v.z-v.x)*u.y+k*u.x*u.y,du*(vec2(v.y-v.x,v.z-v.x)+k*u.yx));}
 float ero(vec2 p,int o){float a=0.,b=.5;vec2 d=vec2(0.);for(int i=0;i<7;i++){if(i>=o)break;vec3 n=n2d(p);d+=n.yz;a+=b*n.x/(1.+dot(d,d));b*=.5;p=M2*p;}return a;}
+// voronoi with cell id: x=F1 y=F2 zw=id of nearest cell
+vec4 vorI(vec2 x){vec2 p=floor(x),f=fract(x);float d1=8.,d2=8.;vec2 id=p;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 b=vec2(float(i),float(j));vec2 r=b+h22(p+b)*.85-f;float d=dot(r,r);if(d<d1){d2=d1;d1=d;id=p+b;}else if(d<d2)d2=d;}return vec4(sqrt(d1),sqrt(d2),id);}
 // voronoi: x=F1 y=F2
 vec2 vor(vec2 x){vec2 p=floor(x),f=fract(x);float d1=8.,d2=8.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 b=vec2(float(i),float(j));vec2 r=b+h22(p+b)-f;float d=dot(r,r);if(d<d1){d2=d1;d1=d;}else if(d<d2)d2=d;}return sqrt(vec2(d1,d2));}
 
 // ---------------- world layout ----------------
 float mea(float z){return 320.*sin(z*.00021)+180.*sin(z*.00057+1.3);}
 float glW(float z){return 1250.-430.*smoothstep(3800.,4700.,z)*(1.-smoothstep(6300.,7300.,z))+1700.*smoothstep(9000.,20000.,z);}
-float glS(float z){float s=max(z-ZF,0.);return 58.+200.*(1.-exp(-s/2500.))+950.*smoothstep(4500.,6100.,z)+500.*(1.-exp(-max(z-8500.,0.)/9000.));}
+float glS(float z){float s=max(z-ZF,0.);return 58.+200.*(1.-exp(-s/2500.))+950.*smoothstep(4500.,6100.,z)+500.*(1.-exp(-max(z-8500.,0.)/1500.));}
 float pk(vec2 p,vec2 c,float H,float R,float e){float r=length(p-c);return H*pow(max(1.-r/R,0.),e);}
 float peaks(vec2 p){
   float h=pk(p,vec2(-5600.,17500.),6100.,8600.,1.6);
@@ -106,7 +110,7 @@ float iceRelief(vec2 p,float rel,out float cr){
   float x=p.x,z=p.y;cr=0.;
   float z1=smoothstep(ZF,ZF+60.,z)*(1.-smoothstep(ZF+700.,ZF+1800.,z));
   float z2=smoothstep(4200.,4600.,z)*(1.-smoothstep(6300.,7200.,z));
-  float z3=smoothstep(.55,.95,abs(rel))*smoothstep(ZF+800.,3000.,z)*(1.-smoothstep(12000.,16000.,z));
+  float z3=smoothstep(.55,.95,abs(rel))*smoothstep(ZF+800.,3000.,z)*(1.-smoothstep(6500.,8200.,z));
   float h=0.;
   if(z1+z2>.001){
     float L=mix(38.,60.,z2),A=mix(6.,38.,z2);
@@ -123,9 +127,9 @@ float iceRelief(vec2 p,float rel,out float cr){
   }
   float z0=smoothstep(ZF-60.,ZF,z)*(1.-smoothstep(ZF+60.,ZF+140.,z));
   if(z0>.001){
-    float v=x/9.+n2(vec2(x*.02,1.))*3.;
+    float v=x/17.+n2(vec2(x*.015,1.))*2.5;
     float c=abs(fract(v)-.5)*2.;
-    h+=z0*(-14.*(1.-smoothstep(0.,.22,c))+10.*n2(vec2(x*.11,z*.05))*smoothstep(.2,.6,c));
+    h+=z0*(-12.*(1.-smoothstep(0.,.35,c))+9.*n2(vec2(x*.06,z*.04))*smoothstep(.3,.8,c));
   }
   if(z3>.001){
     // marginal crevasses: thin, angled
@@ -143,7 +147,7 @@ float terrainM(vec2 p,int o,out float mat){
   float zf=frontZ(x);
   float fr=smoothstep(zf-2.5,zf+2.5,z);
   float rel=(x-c)/W;
-  float s=glS(z)-30.*rel*rel+6.*fbm(p*.004,2)+18.*(n2(vec2(x*.006,2.))-.4)*(1.-smoothstep(ZF+100.,ZF+900.,z));
+  float s=glS(z)-30.*rel*rel+6.*fbm(p*.004,2)+3.*(n2(p*.0009)-.5)*smoothstep(8500.,10500.,z)+18.*(n2(vec2(x*.006,2.))-.4)*(1.-smoothstep(ZF+100.,ZF+900.,z));
   float cr=0.;
   if(o>4&&fr>0.)s+=iceRelief(p,rel,cr);else if(fr>0.)s+=6.*(1.-smoothstep(3700.,4300.,z)*.0)*smoothstep(ZF,ZF+300.,z)+16.*smoothstep(4200.,4600.,z)*(1.-smoothstep(6300.,7200.,z));
   // front cliff face texture (vertical relief)
@@ -162,7 +166,7 @@ float terrainM(vec2 p,int o,out float mat){
   if(sh>0.){float b=.9-z*.035+.5*fbm(p/7.,3)+smoothstep(-150.,-1600.,z)*(120.+420.*fbm(p/900.,4));h=mix(h,b,sh);mat=mix(mat,2.,sh);}
   // the moraine bar the walker stands on
   vec2 q=(p-vec2(5.,1000.))/vec2(9.,2.3);float e=length(q);
-  e+=.12*(n2(p*.45)-.5);if(e<1.4){float bar=.55-.42*e*e+.04*n2(p*4.)+.02*n2(p*17.)+.25*smoothstep(.72,.95,n2(p*1.1+9.))-smoothstep(.86,1.5,e)*31.;if(bar>h){h=bar;mat=2.;}}
+  e+=.22*(n2(p*.35)-.5)+.08*(n2(p*1.3)-.5);if(e<1.4){float bar=.55-.42*e*e+.04*n2(p*4.)+.02*n2(p*17.)+.25*smoothstep(.72,.95,n2(p*1.1+9.))-smoothstep(.86,1.5,e)*31.;if(bar>h){h=bar;mat=2.;}}
   return h;
 }
 float terrain(vec2 p,int o){float m;return terrainM(p,o,m);}
@@ -192,10 +196,10 @@ vec3 sky(vec3 rd){
 }
 vec3 fogC(vec3 rd){
   float sd=max(dot(rd,uSun),0.);
-  return mix(uSkyH*.92,uSunC*.5+uSkyH*.4,pow(sd,6.)*.6);
+  return mix(uSkyH*.88+uSkyZ*.12,uSunC*.5+uSkyH*.4,pow(sd,6.)*.6);
 }
 vec3 fog(vec3 col,vec3 ro,vec3 rd,float t){
-  float b=.0003,a=.000032;
+  float b=.00028,a=.000052;
   float ry=abs(rd.y)<1e-4?1e-4:rd.y;
   float fo=a*exp(-ro.y*b)*(1.-exp(-t*ry*b))/(ry*b);
   fo=1.-exp(-max(fo,0.));
@@ -207,13 +211,20 @@ float sdCap(vec3 p,vec3 a,vec3 b,float r){vec3 pa=p-a,ba=b-a;float h=clamp(dot(p
 float sdRB(vec3 p,vec3 b,float r){vec3 q=abs(p)-b;return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.)-r;}
 float sdBerg(vec3 p,vec4 a,vec4 s){
   vec3 q=p-a.xyz;float c=cos(a.w),sn=sin(a.w);q.xz=mat2(c,-sn,sn,c)*q.xz;
-  vec3 r=s.xyz;
-  float k=clamp(q.y/r.y,-1.,1.);q.xz/=(1.-.28*k);
-  vec3 d=abs(q)-r*.8;float b=length(max(d,0.))+min(max(d.x,max(d.y,d.z)),0.)-r.y*.2;
-  vec3 nq=q/r.y;
-  b+=(n3(nq*1.6+a.w*7.)-.5)*r.y*.75+(n3(nq*4.3+3.)-.5)*r.y*.18;
-  return b*.62;
+  vec3 r=s.xyz;vec3 qs=q/r;
+  // a chunk of ice is roughly convex with flat broken faces
+  float d=max(qs.y-.62-.18*sin(a.w*9.+qs.x*1.7),-qs.y-1.45);
+  for(int i=0;i<9;i++){
+    float fi=float(i)+a.w*3.7;
+    vec3 nn=normalize(vec3(sin(fi*12.9898),.55*sin(fi*7.233+1.),cos(fi*12.9898)));
+    d=max(d,dot(qs,nn)-.82-.16*fract(sin(fi*91.7)*437.5));
+  }
+  float m=min(r.x,min(r.y,r.z));
+  float b=d*m;
+  b+=(n3(q*2.2/r.y+a.w*7.)-.5)*r.y*.07;
+  return b*.85;
 }
+float smin(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
 vec2 person(vec3 pw){
   vec3 p=pw-uPer.xyz;
   vec2 f=vec2(sin(uPer.w),cos(uPer.w));
@@ -221,38 +232,21 @@ vec2 person(vec3 pw){
   float ph=uPose.x,wk=uPose.y,ld=uPose.z,br=uPose.w;
   float sw=sin(ph)*.3*wk;
   p.y-=abs(cos(ph))*.025*wk;
-  vec3 ftL=vec3(.11,.1,sw),ftR=vec3(-.11,.1,-sw);
-  float kneeL=max(sw,0.)*.0,kneeR=0.;
-  vec2 res=vec2(min(sdCap(p,vec3(.1,.92,0.),ftL,.08),sdCap(p,vec3(-.1,.92,0.),ftR,.08)),2.);
-  float bt=min(sdRB(p-ftL-vec3(0.,-.04,.05),vec3(.04,.025,.09),.035),sdRB(p-ftR-vec3(0.,-.04,.05),vec3(.04,.025,.09),.035));
-  if(bt<res.x)res=vec2(bt,6.);
-  float ln=ld*.1;
-  float tor=sdCap(p,vec3(0.,.98,0.),vec3(0.,1.38,ln),.185+.005*br);
-  tor=min(tor,sdCap(p,vec3(0.,.9,0.),vec3(0.,.98,0.),.17));
-  if(tor<res.x)res=vec2(tor,1.);
-  float bp=sdRB(p-vec3(0.,1.2,-.22+ln*.5),vec3(.13,.19,.05),.05);
-  if(bp<res.x)res=vec2(bp,5.);
+  vec3 ftL=vec3(.1,.08,sw),ftR=vec3(-.1,.08,-sw);
+  float d=min(sdCap(p,vec3(.09,.9,0.),ftL,.075),sdCap(p,vec3(-.09,.9,0.),ftR,.075));
+  d=min(d,min(length((p-ftL-vec3(0.,-.03,.05))*vec3(1.,1.6,.7))-.07,length((p-ftR-vec3(0.,-.03,.05))*vec3(1.,1.6,.7))-.07));
+  float ln=ld*.08;
+  float tor=sdCap(p,vec3(0.,.92,0.),vec3(0.,1.36,ln),.165+.004*br);
+  d=smin(d,tor,.07);
+  d=smin(d,sdRB(p-vec3(0.,1.18,-.2+ln*.5),vec3(.12,.18,.05),.05),.04);
   float aw=-sw*.8;
-  vec3 hL=vec3(.25,.99,ln*.5+aw+ld*.06),hR=vec3(-.25,.99,ln*.5-aw+ld*.06);
-  float ar=min(sdCap(p,vec3(.24,1.36,ln),hL,.066),sdCap(p,vec3(-.24,1.36,ln),hR,.066));
-  if(ar<res.x)res=vec2(ar,1.);
-  float gl=min(length(p-hL-vec3(0.,-.04,0.))-.055,length(p-hR-vec3(0.,-.04,0.))-.055);
-  if(gl<res.x)res=vec2(gl,5.);
-  // neck & head (tilts down to look at the water)
-  vec3 nk=vec3(0.,1.45,ln+.02);
+  vec3 hL=vec3(.23,.98,ln*.5+aw+ld*.05),hR=vec3(-.23,.98,ln*.5-aw+ld*.05);
+  d=smin(d,min(sdCap(p,vec3(.2,1.33,ln),hL,.058),sdCap(p,vec3(-.2,1.33,ln),hR,.058)),.04);
+  vec3 nk=vec3(0.,1.44,ln+.02);
   vec3 hp=p-nk;float a=-ld*.38,ca=cos(a),sa=sin(a);hp.yz=mat2(ca,sa,-sa,ca)*hp.yz;
-  float nek=sdCap(hp,vec3(0.),vec3(0.,.08,0.),.055);
-  if(nek<res.x)res=vec2(nek,3.);
-  float hd=length((hp-vec3(0.,.17,.01))*vec3(1.,.92,1.))-.105;
-  if(hd<res.x)res=vec2(hd,3.);
-  float hat=max(length(hp-vec3(0.,.19,-.012))-.114,-(hp.y-.2+.05*hp.z));
-  hat=min(hat,length(hp-vec3(0.,.31,-.01))-.04);
-  if(hat<res.x)res=vec2(hat,4.);
-  float scf=sdCap(hp,vec3(0.,.0,0.),vec3(0.,.1,.012),.088);
-  if(scf<res.x)res=vec2(scf,7.);
-  float gog=sdRB(hp-vec3(0.,.19,.088),vec3(.072,.018,.022),.012);
-  if(gog<res.x)res=vec2(gog,8.);
-  return res;
+  float hd=length((hp-vec3(0.,.15,0.))*vec3(1.,.9,1.))-.108;
+  d=smin(d,hd,.05);
+  return vec2(d,1.);
 }
 bool hitSph(vec3 ro,vec3 rd,vec3 c,float r,out vec2 tt){vec3 oc=ro-c;float b=dot(oc,rd),cc=dot(oc,oc)-r*r,h=b*b-cc;if(h<0.)return false;h=sqrt(h);tt=vec2(-b-h,-b+h);return tt.y>0.;}
 vec2 mapObj(vec3 p,float useP){
@@ -273,7 +267,7 @@ vec2 traceObj(vec3 ro,vec3 rd,float tmax,int steps){
   float t0=1e9,t1=-1.;vec2 tt;
   for(int i=0;i<12;i++){if(hitSph(ro,rd,uBerg[i].xyz,length(uBergS[i].xyz)*1.35,tt)){t0=min(t0,max(tt.x,0.));t1=max(t1,tt.y);}}
   float useP=0.;
-  if(hitSph(ro,rd,uPer.xyz+vec3(0.,.95,0.),1.15,tt)){t0=min(t0,max(tt.x,0.));t1=max(t1,tt.y);useP=1.;}
+  if(uShowP>.5&&hitSph(ro,rd,uPer.xyz+vec3(0.,.95,0.),1.15,tt)){t0=min(t0,max(tt.x,0.));t1=max(t1,tt.y);useP=1.;}
   if(t1<0.)return vec2(-1.);
   t1=min(t1,tmax);
   float t=t0;
@@ -301,7 +295,7 @@ float trace(vec3 ro,vec3 rd,float tmax,int steps,int lod){
       return .5*(a+b);
     }
     if(h<.0012*t+.002)return t;
-    tp=t;t+=max(h*.45,.0007*t+.02);
+    tp=t;t+=max(h*.48,.0025*t+.03);
   }
   return -1.;
 }
@@ -309,12 +303,12 @@ vec3 tNorm(vec2 p,float t,int o){float e=.03+t*.0012;
   return normalize(vec3(terrain(p-vec2(e,0.),o)-terrain(p+vec2(e,0.),o),2.*e,terrain(p-vec2(0.,e),o)-terrain(p+vec2(0.,e),o)));}
 float tShadow(vec3 p,vec3 L){
   if(L.y<=0.)return 0.;
-  float res=1.,t=3.;
-  for(int i=0;i<26;i++){vec3 q=p+L*t;float h=q.y-terrain(q.xz,4);res=min(res,10.*h/t);if(res<0.||q.y>6800.)break;t+=clamp(h,4.,900.)+t*.05;}
+  float res=1.,t=6.;
+  for(int i=0;i<26;i++){vec3 q=p+L*t;float h=q.y-terrain(q.xz,4)+4.;res=min(res,3.5*h/t+.04*t/(t+3000.));if(res<0.||q.y>6800.)break;t+=clamp(h,4.,900.)+t*.05;}
   return clamp(res,0.,1.);
 }
 float objShadow(vec3 p,vec3 L){
-  vec2 tt;if(!hitSph(p,L,uPer.xyz+vec3(0.,.95,0.),1.15,tt))return 1.;
+  vec2 tt;if(uShowP<.5||!hitSph(p,L,uPer.xyz+vec3(0.,.95,0.),1.15,tt))return 1.;
   float res=1.,t=max(tt.x,.02);
   for(int i=0;i<24;i++){float h=person(p+L*t).x;res=min(res,6.*h/t);if(h<.002||t>tt.y)break;t+=max(h,.03);}
   return clamp(res,0.,1.);
@@ -363,7 +357,7 @@ vec3 shadeTerrain(vec3 p,vec3 rd,float t,bool full){
     // ogives below the icefall: curved summer/winter bands
     float zz=z+700.*(1.-rel*rel);
     float og=smoothstep(.35,.75,.5+.5*sin(zz*2.*PI/170.+n2(p.xz*.01)*2.))*smoothstep(1900.,3000.,z)*(1.-smoothstep(4300.,4650.,z));
-    iceC=mix(iceC,iceC*vec3(.6,.6,.62),og*.5);
+    iceC=mix(iceC,iceC*vec3(.7,.7,.72),og*.32*(1.-smoothstep(3000.,9000.,t)));
     // medial moraines (dark debris stripes along flow)
     float wv=(n2(vec2(z*.0007,1.))-.5)*.06;
     float mm=0.;
@@ -382,7 +376,18 @@ vec3 shadeTerrain(vec3 p,vec3 rd,float t,bool full){
     // dirt cones / speckle
     float nf=1.-smoothstep(150.,900.,t);
     iceC*=1.+nf*.15*(n2(p.xz*.4)-.5);
+    // wind-packed snow: low ridges across the wind
+    float sg=(n2(vec2(p.x*.06+p.z*.02,p.z*.012))-.5)*(1.-smoothstep(120.,500.,t));
+    snow*=1.+.04*sg;
     alb=mix(iceC,snow,acc);
+    if(uShowP>.5&&acc>.5&&t<120.){
+      vec2 fdir=vec2(sin(uPer.w),cos(uPer.w));vec2 rel2=p.xz-uPer.xz;
+      float al=-dot(rel2,fdir);float ac=dot(rel2,vec2(fdir.y,-fdir.x));
+      if(al>.3&&al<40.){float k=floor(al/.36);float side=mod(k,2.)*2.-1.;float wob=(n2(vec2(k*.7,1.))-.5)*.25;
+        vec2 fp=vec2(fract(al/.36)-.5,(ac-side*.12-wob*al*.03)/.36);
+        float print=1.-smoothstep(.1,.2,length(fp*vec2(1.,2.2)));
+        alb*=1.-.35*print*(1.-smoothstep(10.,40.,al));}
+    }
     iceAmt=1.;spec=.35*(1.-acc);
     // crevasses: deep blue in troughs
     float cr=0.;if(t<6000.){iceRelief(p.xz,rel,cr);}else{float u=z/40.+n2(p.xz*.004)*3.;cr=(1.-smoothstep(0.,.1,abs(fract(u)-.5)*2.))*smoothstep(4200.,4600.,z)*(1.-smoothstep(6300.,7200.,z));}
@@ -403,36 +408,42 @@ vec3 shadeTerrain(vec3 p,vec3 rd,float t,bool full){
       if(p.y<topH-1.){
         float ff=1.-smoothstep(250.,900.,t);
         float e=.6;float dz=(frontZ(x+e)-frontZ(x-e))/(2.*e);
-        float bx=n2(vec2(x*.32,p.y*.1))-.5,by=n2(vec2(x*.8,p.y*.5)+4.)-.5;
-        n=normalize(vec3(dz+bx*1.1+by*.35,by*.5+.05,-1.));
-        float ly=p.y*.42+(n2(vec2(x*.006,0.))-.5)*7.+(n2(vec2(x*.03,1.))-.5)*1.5;
-        float band=.5+.5*sin(ly*2.3);
-        float scar=smoothstep(.42,.68,n2(vec2(x*.035,p.y*.04))+.35*(n2(vec2(x*.14,p.y*.15))-.5));
-        vec3 wh=vec3(.8,.87,.91)*(.9+.1*band);
-        vec3 bl=mix(vec3(.13,.47,.74),vec3(.04,.24,.48),band*.7);
-        vec3 fc=mix(wh,bl,scar);
-        fc*=.88+.2*n2(vec2(x*.45,p.y*.03));
-        float frac=1.-smoothstep(0.,.06,abs(fract(x/9.+n2(vec2(x*.02,1.))*3.)-.5)*2.);
-        fc=mix(fc,vec3(.02,.16,.32),frac*.8*ff);
-        float fine=1.-smoothstep(0.,.04,abs(fract(x/2.3+n2(vec2(x*.1,p.y*.03))*1.5)-.5)*2.);
-        fc*=1.-.25*fine*ff;
-        fc*=1.-(.45-.45*smoothstep(-.42,-.05,bx))*ff;
-        float dirt=smoothstep(.95,.995,sin(ly*.83+1.3+2.*n2(vec2(x*.02,3.))))*smoothstep(.3,.6,n2(vec2(x*.015,p.y*.02)));
-        fc=mix(fc,vec3(.16,.16,.17),dirt*.75);
-        float notch=smoothstep(5.,.5,p.y);
-        fc=mix(fc,vec3(.08,.36,.6),notch*.8);
+        // the wall is broken into fracture faces, each tilted its own way
+        vec4 vc=vorI(vec2(x*.075,p.y*.03));
+        vec4 vc2=vorI(vec2(x*.33,p.y*.27)+7.);
+        float hA=h12(vc.zw),hB=h12(vc.zw+17.),hC=h12(vc2.zw+3.);
+        float bx2=n2(vec2(x*.5,p.y*.25))-.5,by2=n2(vec2(x*.5,p.y*.25)+9.)-.5;
+        n=normalize(vec3(dz+(hA-.5)*.3+(hC-.5)*.15+bx2*.55*ff,(hB-.5)*.25+.06+by2*.35*ff,-1.));
+        float edge=1.-smoothstep(0.,.03+t*.00015,vc.y-vc.x);
+        float edge2=0.;
+        // most faces are weathered white; fresh breaks and recesses show dense blue ice
+        float fresh=smoothstep(.7,.85,hA)*(.55+.45*smoothstep(.15,.6,vc.x))+.35*smoothstep(.8,.95,hC)*ff;
+        vec3 wh=vec3(.82,.88,.92)*(.88+.16*hB);
+        vec3 bl=mix(vec3(.1,.42,.7),vec3(.3,.64,.85),hB);
+        vec3 fc=mix(wh,bl,clamp(fresh,0.,1.));
+        // annual layers: faint, slightly tilted, a few dusty bands
+        float ly=p.y*.5+x*.012+(n2(vec2(x*.008,0.))-.5)*5.;
+        fc*=.94+.06*sin(ly*2.6);
+        float dirt=smoothstep(.965,.995,sin(ly*.7+1.3))*smoothstep(.35,.65,n2(vec2(x*.012,2.)));
+        fc=mix(fc,vec3(.42,.42,.43),dirt*.55);
+        // cracks between blocks are shadowed and deep blue
+        fc=mix(fc,vec3(.05,.22,.4),edge*.25);
+        fc*=.9+.1*smoothstep(0.,.5,vc.x);
+        float notch=smoothstep(4.,.3,p.y);
+        fc=mix(fc,vec3(.1,.4,.62),notch*.75);
         alb=fc;spec=.55;acc=0.;
       }
     }
   }else{
     // rock & snow
     vec3 rock=mix(vec3(.11,.105,.1),vec3(.2,.18,.16),n2(p.xz*.02));
-    rock*=.75+.5*n2(p.xz*.2);
+    float fz=1.-smoothstep(.15,.5,t*.0003);
+    rock*=1.+fz*.5*(n2(p.xz*.2)-.5);
     float stp=1.-smoothstep(.35,.8,slope);
     rock*=mix(1.,(.7+.5*n2(vec2(p.y*.045,(p.x+p.z)*.004)))*(.75+.45*n2(vec2((p.x-p.z)*.03,p.y*.004))),stp);
 
     float sl=1300.+nz*900.;
-    float snowAmt=smoothstep(.5,.72,slope+.08*n2(p.xz*.05))*smoothstep(sl-200.,sl+300.,p.y);
+    float snowAmt=smoothstep(.5,.72,slope+.08*n2(p.xz*.05)*(1.-smoothstep(.2,.6,t*.00008)))*smoothstep(sl-200.,sl+300.,p.y);
     snowAmt=max(snowAmt,smoothstep(.22,.42,slope+.1*n2(p.xz*.03))*smoothstep(2800.,3600.,p.y));
     alb=mix(rock,vec3(.9,.92,.97),snowAmt);
     iceAmt=snowAmt*.5;
@@ -440,11 +451,11 @@ vec3 shadeTerrain(vec3 p,vec3 rd,float t,bool full){
     float lowZ=smoothstep(400.,-100.,p.y);
     alb=mix(alb,vec3(.2,.19,.18)*(.8+.4*n2(p.xz*.3)),lowZ*(1.-snowAmt));
   }
-  if(full)sh=tShadow(p+n*(.6+t*.002),uSun);
+  if(full)sh=tShadow(p+n*(1.+t*.002),uSun);
   // walker shadow + contact darkening on the bar
   if(full&&t<200.){
     float dp=length(p.xz-uPer.xz);
-    if(dp<4.){sh*=objShadow(p+n*.02,uSun);alb*=.55+.45*smoothstep(.0,.55,dp);}
+    if(dp<4.&&uShowP>.5){sh*=objShadow(p+n*.02,uSun);alb*=.55+.45*smoothstep(.0,.55,dp);}
   }
   vec3 col=lit(alb,n,rd,p,sh,iceAmt,spec);
   return col;
@@ -463,15 +474,16 @@ vec3 shadeObj(vec3 p,vec3 rd,float id,bool full){
     float bl=s.w;// 0 white  1 deep blue
     float ly=q.y/s.y*3.+n3(q*.3/s.y*3.)*2.;
     float band=.5+.5*sin(ly*3.1+a.w*5.);
-    vec3 blue=mix(vec3(.08,.38,.66),vec3(.25,.62,.85),band);
-    vec3 white=vec3(.86,.92,.97);
+    vec3 blue=mix(vec3(.08,.4,.68),vec3(.3,.66,.86),band);
+    vec3 white=vec3(.88,.93,.97);
     float tex=n3(q*2.5/s.y)*.6+n3(q*9./s.y)*.4;
-    alb=mix(white,blue,clamp(bl*(.7+.6*tex)-.15*n.y,0.,1.));
+    float face=fract(sin(dot(floor(n*3.+.5),vec3(12.9,78.2,37.7)))*43758.5);
+    alb=mix(white,blue,clamp(bl*(.45+.7*tex)*step(.35,face)-.35*n.y,0.,1.));
     float top=smoothstep(.55,.9,n.y)*(1.-bl*.5);
     alb=mix(alb,vec3(.92,.95,.99),top*.6);
     // waterline tide mark
-    float wl=smoothstep(.6,0.,abs(p.y-.15*s.y*.02-0.2));
-    alb=mix(alb,alb*vec3(.55,.8,.85),wl);
+    float wl=smoothstep(1.2,0.,p.y);
+    alb=mix(alb,vec3(.25,.62,.7),wl*.7);
     ice=1.;spec=.7;
     vec3 col=lit(alb,n,rd,p,sh,ice,spec);
     // translucency: thin edges glow
@@ -480,7 +492,7 @@ vec3 shadeObj(vec3 p,vec3 rd,float id,bool full){
     return col;
   }
   // walker
-  if(id<1.5)alb=vec3(.62,.07,.045);
+  if(id<1.5)alb=vec3(.045,.05,.065);
   else if(id<2.5)alb=vec3(.07,.075,.1);
   else if(id<3.5)alb=vec3(.72,.48,.36);
   else if(id<4.5)alb=vec3(.85,.58,.12);
@@ -488,9 +500,9 @@ vec3 shadeObj(vec3 p,vec3 rd,float id,bool full){
   else if(id<6.5)alb=vec3(.13,.08,.05);
   else if(id<7.5)alb=vec3(.06,.26,.32);
   else alb=vec3(.02,.025,.03);
-  spec=id<1.5?.25:(id>7.5?1.2:.05);
+  spec=.15;
   vec3 col=lit(alb,n,rd,p,sh,0.,spec);
-  col+=pow(1.-max(dot(n,-rd),0.),4.)*(uSkyH*.25+uSunC*.15);
+  col+=pow(1.-max(dot(n,-rd),0.),3.)*(uSkyH*.35+uSunC*.25);
   return col;
 }
 
@@ -575,18 +587,18 @@ vec3 shadeWater(vec3 p,vec3 rd,float t){
   if(br>0.)col=mix(col,lit(vec3(.8,.88,.93),vec3(0.,1.,0.),rd,p,1.,1.,.3),br);
   // frozen lake surface: black ice, cracks, trapped bubbles, frost
   if(frz>0.){
-    vec3 ic=col*vec3(.75,.85,.9)+deep*.3;
+    vec3 ic=col*vec3(.85,.92,.96)+deep*.2;
     float fade=1.-smoothstep(40.,160.,t);
     vec2 v1=vor(p.xz*.55);float ck=1.-smoothstep(0.,.035+t*.0006,v1.y-v1.x);
     vec2 v2=vor(p.xz*.12+5.);ck=max(ck,1.-smoothstep(0.,.025+t*.0002,v2.y-v2.x));
-    ic=mix(ic,vec3(.75,.85,.9)*(amb+uSunC*.4),ck*.55*mix(.3,1.,fade));
+    ic=mix(ic,vec3(.75,.85,.9)*(amb+uSunC*.4),ck*.3*fade);
     vec2 cb=p.xz*3.;vec2 ce=floor(cb);vec2 hv=h22(ce);
     float bub=smoothstep(.09,.05,length(fract(cb)-hv*.7-.15))*step(.6,h12(ce+7.))*fade;
     vec2 cb2=p.xz*1.1;vec2 ce2=floor(cb2);
     bub+=smoothstep(.07,.035,length(fract(cb2)-h22(ce2+3.)*.6-.2))*step(.75,h12(ce2))*fade;
     ic=mix(ic,vec3(.85,.92,.96)*(amb+uSunC*.3),clamp(bub,0.,1.)*.7);
     float fr=smoothstep(.55,.75,fbm(p.xz*.06,4)+.25*(uFreeze-.5));
-    ic=mix(ic,lit(vec3(.88,.92,.96),vec3(0.,1.,0.),rd,p,1.,1.,.1),fr*.85);
+    ic=mix(ic,lit(vec3(.88,.92,.96),vec3(0.,1.,0.),rd,p,1.,1.,.1),fr*.55*smoothstep(.6,1.,uFreeze));
     col=mix(col,ic,frz);
   }
   return col;
@@ -629,7 +641,7 @@ vec2 mapCaveAll(vec3 p,float useP){float d=mapCave(p);vec2 r=vec2(d,20.);if(useP
 vec3 caveN(vec3 p){vec2 e=vec2(.01,0.);return normalize(vec3(mapCave(p+e.xyy)-mapCave(p-e.xyy),mapCave(p+e.yxy)-mapCave(p-e.yxy),mapCave(p+e.yyx)-mapCave(p-e.yyx)));}
 vec3 outside(vec3 rd){return mix(vec3(1.9,2.0,2.1),vec3(.9,1.15,1.5),smoothstep(.0,.6,rd.y))*1.1;}
 vec2 traceCave(vec3 ro,vec3 rd,int steps){
-  vec2 tt;float useP=hitSph(ro,rd,uPer.xyz+vec3(0.,.95,0.),1.15,tt)?1.:0.;
+  vec2 tt;float useP=(uShowP>.5&&hitSph(ro,rd,uPer.xyz+vec3(0.,.95,0.),1.15,tt))?1.:0.;
   float t=.05;
   for(int i=0;i<160;i++){
     if(i>=steps)break;
@@ -647,7 +659,7 @@ vec3 shadeCaveSurf(vec3 p,vec3 rd,float id){
   if(id<9.){
     vec3 n=objN(p,1.);
     vec3 alb;
-    if(id<1.5)alb=vec3(.62,.07,.045);else if(id<2.5)alb=vec3(.07,.075,.1);else if(id<3.5)alb=vec3(.72,.48,.36);else if(id<4.5)alb=vec3(.85,.58,.12);else if(id<5.5)alb=vec3(.05,.17,.19);else if(id<6.5)alb=vec3(.13,.08,.05);else if(id<7.5)alb=vec3(.06,.26,.32);else alb=vec3(.02,.025,.03);
+    if(id<1.5)alb=vec3(.045,.05,.065);else if(id<2.5)alb=vec3(.07,.075,.1);else if(id<3.5)alb=vec3(.72,.48,.36);else if(id<4.5)alb=vec3(.85,.58,.12);else if(id<5.5)alb=vec3(.05,.17,.19);else if(id<6.5)alb=vec3(.13,.08,.05);else if(id<7.5)alb=vec3(.06,.26,.32);else alb=vec3(.02,.025,.03);
     vec3 c=alb*(vec3(.15,.4,.7)*.35*light+vec3(.6,.75,.9)*max(n.z,0.)*light*.5);
     c+=pow(1.-max(dot(n,-rd),0.),3.)*vec3(.7,.85,1.)*max(n.z+.3,0.)*1.4;
     return c;
@@ -774,7 +786,7 @@ void main(){
     col=breath(ro,rd,40.,col,vec3(.35,.55,.75));
   }else{
     float tw=rd.y<0.?-ro.y/rd.y:1e9;
-    float tt=trace(ro,rd,min(tw,60000.),170,0);
+    float tt=trace(ro,rd,min(tw,60000.),200,0);
     vec2 ob=traceObj(ro,rd,tt>0.?tt:min(tw,60000.),110);
     float th=1e9;
     if(ob.x>0.){vec3 p=ro+rd*ob.x;col=shadeObj(p,rd,ob.y,true);col=fog(col,ro,rd,ob.x);th=ob.x;}
@@ -818,13 +830,13 @@ const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
 gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,N,N,0,gl.RGBA,gl.UNSIGNED_BYTE,tx);
 gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
 gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
-const U={};['uRes','uTime','uMode','uCam','uTar','uFov','uSun','uSunC','uSkyZ','uSkyH','uGold','uFreeze','uExp','uBreath','uDust','uWind','uSplash','uPer','uPose','uRip','uBerg','uBergS','uNoise'].forEach(n=>U[n]=gl.getUniformLocation(pr,n));
+const U={};['uRes','uTime','uMode','uCam','uTar','uFov','uSun','uSunC','uSkyZ','uSkyH','uGold','uFreeze','uExp','uShowP','uBreath','uDust','uWind','uSplash','uPer','uPose','uRip','uBerg','uBergS','uNoise'].forEach(n=>U[n]=gl.getUniformLocation(pr,n));
 gl.uniform1i(U.uNoise,0);
 
 // ---- world data (kept in step with the shader) ----
 const mea=z=>320*Math.sin(z*.00021)+180*Math.sin(z*.00057+1.3);
 const ZF=1200;
-const glS=z=>{const s=Math.max(z-ZF,0);const ss=(a,b,x)=>{x=Math.min(Math.max((x-a)/(b-a),0),1);return x*x*(3-2*x);};return 58+200*(1-Math.exp(-s/2500))+950*ss(4500,6100,z)+500*(1-Math.exp(-Math.max(z-8500,0)/9000));};
+const glS=z=>{const s=Math.max(z-ZF,0);const ss=(a,b,x)=>{x=Math.min(Math.max((x-a)/(b-a),0),1);return x*x*(3-2*x);};return 58+200*(1-Math.exp(-s/2500))+950*ss(4500,6100,z)+500*(1-Math.exp(-Math.max(z-8500,0)/1500));};
 // icebergs: x,y,z,rot  /  half-size x,y,z, blueness
 const bergs=[
  [-270,0,1085,.3, 44,20,30,.35],[150,0,1095,1.2, 36,17,26,.85],[440,0,1080,2.1, 55,22,36,.2],
@@ -853,45 +865,49 @@ function stepCalve(dt){
   bA.set([c.x,y,zz,rot],44);gl.uniform4fv(U.uBerg,bA);
   if(c.t>60){calve=null;bA.set([0,-300,0,0],44);gl.uniform4fv(U.uBerg,bA);}
 }
-// ---- stations ----
-// rig: center, yaw, pitch, dist, lift, fov
-const P0={x:7,y:.33,z:1000.2},PF={x:-1.,y:.33,z:999.25};
-const ST=[
- {k:'冰湖',name:'冰湖倒影',ref:'参考：西藏然乌来古冰川的冰湖 · 冰岛杰古沙龙冰河湖',mode:0,
-  txt:'冰川末端的融水积成湖，冰川前缘断下来的冰块漂在湖上。风停的早晨，湖面像一面镜子，雪山、冰山和人都倒映在水里。点一下水面，倒影会碎开又慢慢合上。浮冰发蓝的部分是压得很密、几乎没有气泡的老冰，气泡多的冰看起来发白。',
-  rig:{c:[PF.x,1.,PF.z],yaw:-2.71,pitch:-.045,d:10,lift:.1,fov:58}},
- {k:'冰崖',name:'冰崖与崩解',ref:'参考：阿根廷莫雷诺冰川 · 来古冰川',mode:1,
-  txt:'冰川一路流到湖边，前缘断成几十米高的冰崖，大块的冰从崖上崩落进湖里，这叫崩解。崖面上一层一层的条纹，是一年年积雪压成的冰层；夹在里面的灰黑细线是当年落上去的尘土。',
-  rig:{c:[25,24,1196],yaw:-3.0095,pitch:-.098,d:228,lift:10,fov:56}},
- {k:'冰瀑',name:'冰瀑与冰裂缝',ref:'参考：四川贡嘎山海螺沟大冰瀑布（高约 1080 米、宽约 1100 米）',mode:2,
-  txt:'冰川流过陡坡时被拉裂，碎成一座座冰塔，像一道凝固的瀑布。冰瀑下方那些弧形的明暗条带叫弧拱，一明一暗大约是一年：夏天的冰带着尘土发暗，冬天的冰发白。冰裂缝里的蓝最深。',
-  rig:{c:[mea(5400),glS(5400),5400],yaw:Math.PI-.22,pitch:-.13,d:3300,lift:230,fov:54}},
- {k:'辽阔',name:'冰原与雪山',ref:'参考：瑞士阿莱奇冰川 · 梅里雪山明永冰川 · 贡嘎山',mode:3,
-  txt:'雪山顶上的雪一年年压实，变成冰，再沿着山谷慢慢往下流，从冰原走到湖边要上百年。冰面上一道道深色长条叫中碛：两股冰流汇到一起时，各自边上的碎石并成了一条。',
-  rig:{c:[0,800,12000],yaw:Math.PI-.06,pitch:.05,d:13200,lift:-120,fov:66}},
- {k:'冰洞',name:'冰洞',ref:'参考：冰岛瓦特纳冰川的冰洞',mode:4,
-  txt:'冰洞是融水在冰川肚子里冲出来的通道。墙上一个个像勺子挖过的凹坑，是水流和气流慢慢蚀出来的。越往里越蓝，因为光要穿过更厚的冰，红光被吃掉得越多。灰黑的细线是夹在冰里的火山灰。',
-  rig:{c:[1.4,1.4,-18],yaw:Math.PI+.25,pitch:.04,d:22,lift:.5,fov:66}}
-];
+// ---- the route: from the lake, upstream against the flow of the ice, to the snowfield ----
+function ss(a,b,x){x=Math.min(Math.max((x-a)/(b-a),0),1);return x*x*(3-2*x);}
+function mix(a,b,t){return a.map((v,i)=>v+(b[i]-v)*t);}
+const P0={x:7,z:1000.2},PF={x:-1.,z:999.25};
 const caveP={x:1.75,y:.17,z:-19};
+const glW=z=>1250-430*ss(3800,4700,z)*(1-ss(6300,7300,z))+1700*ss(9000,20000,z);
+const fbm2=(x,y)=>{let s=0,a=.5;for(let i=0;i<2;i++){s+=a*n2j(x,y);const nx=1.6*x-1.2*y,ny=1.2*x+1.6*y;x=nx;y=ny;a*=.5;}return s;};
+const iceGround=(x,z)=>{const rel=(x-mea(z))/glW(z);return glS(z)-30*rel*rel+6*fbm2(x*.004,z*.004)+3*(n2j(x*.0009,z*.0009)-.5)*ss(8500,10500,z);};
+function rigPose(c,yaw,pitch,d,lift){return {pos:[c[0]+d*Math.sin(yaw)*Math.cos(pitch),c[1]+d*Math.sin(pitch),c[2]+d*Math.cos(yaw)*Math.cos(pitch)],tar:[c[0],c[1]+lift,c[2]]};}
+const IF={x:mea(11600)+320,z:11600};IF.y=iceGround(IF.x,IF.z);
+const pkD=(()=>{const dx=-5600-IF.x,dz=17500-IF.z,l=Math.hypot(dx,dz);return [dx/l,dz/l];})();
+const TZ=2300,TX=mea(TZ)+1120;
+const STOPS=[
+ Object.assign(rigPose([PF.x,1.,PF.z],-2.71,-.045,10,.1),{k:'冰湖',fov:58,tod:0.006,who:'lake',dust:.55,wind:.2,
+  txt:'天还没亮。冰川化成的水积在这里，没有风，湖面像一面镜子，冰山和人都倒映在水里。点一下水面，倒影会碎开又合上。',ref:'参考：西藏然乌来古冰川 · 冰岛杰古沙龙冰河湖'}),
+ Object.assign(rigPose([25,24,1196],-3.0095,-.098,228,10),{k:'冰崖',fov:56,tod:.01,who:'cliff',dust:.4,wind:.17,calve:1,
+  txt:'湖的尽头是六十多米高的冰墙。冰川一路流到这里断开，大块的冰会崩下来砸进湖里。崖上一道道细纹，是一年年的雪压成的冰层。',ref:'参考：阿根廷莫雷诺冰川'}),
+ {k:'冰舌',pos:[TX+60,iceGround(TX,TZ)+70,TZ-150],tar:[mea(TZ)+150,glS(TZ)-30,TZ+550],fov:62,tod:.017,who:'fp',dust:.35,wind:.24,
+  txt:'爬上冰川边的碎石坡。冰面上满是裂缝，深色的长条是冰川带下来的碎石，蓝色的细线是融水冲出的小溪。',ref:'参考：瑞士阿莱奇冰川'},
+ Object.assign(rigPose([1.4,1.4,-18],Math.PI+.25,.04,22,.5),{k:'冰洞',fov:66,tod:.02,who:'cave',cave:1,dust:0,wind:.06,
+  txt:'钻进冰川肚子里。墙上像勺子挖过的凹坑是水流蚀出来的。越往里越蓝，光穿过的冰越厚，红光被吃掉得越多。',ref:'参考：冰岛瓦特纳冰川的冰洞'}),
+ Object.assign(rigPose([mea(5400),glS(5400),5400],Math.PI-.22,-.13,3300,230),{k:'冰瀑',fov:54,tod:.03,who:'none',dust:.25,wind:.26,
+  txt:'冰川从陡坡上翻下来，被拉断成一级级冰塔，像一道冻住的瀑布。下面弧形的明暗条带，一明一暗大约就是一年。',ref:'参考：四川贡嘎山海螺沟大冰瀑布，高约 1080 米'}),
+ {k:'冰原',pos:[IF.x-pkD[0]*22,IF.y+8,IF.z-pkD[1]*22],tar:[IF.x+pkD[0]*1000,IF.y+130,IF.z+pkD[1]*1000],fov:60,tod:.054,who:'field',dust:.45,wind:.34,
+  txt:'到了冰川的源头。雪一年年落下，压实成冰，再顺着山谷慢慢往下流。太阳刚出来，最高的雪峰先被照成金色，这就是日照金山。',ref:'参考：梅里雪山 · 贡嘎山'},
+ {k:'回望',pos:[IF.x+200,IF.y+1400,IF.z+1200],tar:[mea(3600),300,3600],fov:64,tod:.07,who:'field',dust:.2,wind:.36,
+  txt:'回头看，冰从这里流到湖边要走上百年。一路上的湖、冰崖、冰洞和冰瀑，都是同一条冰川。',ref:'参考：瑞士阿莱奇冰川 · 梅里雪山明永冰川'}
+];
 
 // ---- state ----
 const hashOpt={};location.hash.slice(1).split('&').forEach(s=>{const [k,v]=s.split('=');if(k)hashOpt[k]=v===undefined?'1':decodeURIComponent(v);});
 const still='still' in hashOpt;
-let st=+(hashOpt.s||0);
-let rig=JSON.parse(JSON.stringify(ST[st].rig));let rigFrom=null,rigT=1;
+let u=+(hashOpt.s||0),uVel=0,uGoal=null;
 let user={yaw:+(hashOpt.yaw||0),pitch:+(hashOpt.pitch||0),zoom:+(hashOpt.zoom||1)};
-let tod=hashOpt.t!==undefined?+hashOpt.t:0.0,todTarget=null;
+let tod=hashOpt.t!==undefined?+hashOpt.t:STOPS[Math.round(u)].tod,todManual=hashOpt.t!==undefined;
 let frz=hashOpt.f!==undefined?+hashOpt.f:0;
 let walkT=('nowalk' in hashOpt||still)?99:0;
 const rips=new Float32Array(24);let ripI=0;
 let scale=hashOpt.q?+hashOpt.q:0.42,lastDraw=performance.now(),acc=0,frames=0;
 let t0=performance.now()/1000,timeNow=0;
-let curMode=ST[st].mode,fadeBusy=false;
+let curMode=0;
 
 // ---- light from time of day ----
-function mix(a,b,t){return a.map((v,i)=>v+(b[i]-v)*t);}
-function ss(a,b,x){x=Math.min(Math.max((x-a)/(b-a),0),1);return x*x*(3-2*x);}
 function sunState(s){
   const ph=Math.PI*s;
   const y=Math.sin(ph)*.92-.06;
@@ -907,94 +923,95 @@ function sunState(s){
 }
 function todLabel(s){const y=Math.sin(Math.PI*s)*.92-.06;if(y<-.005)return s<.5?'黎明':'入夜';if(y<.12)return s<.5?'日照金山':'夕照金山';if(y<.55)return s<.5?'上午':'下午';return '正午';}
 
-// ---- walker ----
+// ---- the walker on the gravel spit ----
 let faceS=-2.62,lookS=1;
-function walker(dt){
+function walker(dt,near){
   const dist=Math.hypot(PF.x-P0.x,PF.z-P0.z),dur=dist/1.05;
   let k=Math.min(walkT/dur,1);
   const x=P0.x+(PF.x-P0.x)*k,z=P0.z+(PF.z-P0.z)*k;
   const ee2=((x-5)/9)**2+((z-1000)/2.3)**2;const wy=.55-.42*ee2;
   const walking=k<1?ss(0,.08,k)*(1-ss(.92,1,k)):0;
   const arr=ss(dur-.2,dur+1.6,walkT);
-  const wantFace=st===1?.13:-2.62,wantLook=st===1?-.75:1;
+  const wantFace=near===1?.13:-2.62,wantLook=near===1?-.75:1;
   faceS+=(wantFace-faceS)*Math.min(dt*1.4,1);lookS+=(wantLook-lookS)*Math.min(dt*1.2,1);
   const look=ss(dur+.3,dur+2.2,walkT)*lookS;
-  const phase=walkT*5.6;
-  const face=-Math.PI/2+(faceS+Math.PI/2)*arr;
-  return {x,z,y:wy,walking,look,phase,face};
+  return {x,y:wy,z,walking,look,phase:walkT*5.6,face:-Math.PI/2+(faceS+Math.PI/2)*arr};
 }
 
-// ---- camera ----
-function lerpRig(a,b,t){const o={};for(const k in b){if(k==='c')o.c=a.c.map((v,i)=>v+(b.c[i]-v)*t);else if(k==='yaw'){let d=b.yaw-a.yaw;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;o.yaw=a.yaw+d*t;}else o[k]=a[k]+(b[k]-a[k])*t;}return o;}
+// ---- camera along the route ----
+const ease=f=>f*f*f*(f*(f*6-15)+10);
+let fadeA=0;
 function camera(){
-  let r=rig;
-  if(rigFrom&&rigT<1){const e=rigT<.5?4*rigT*rigT*rigT:1-Math.pow(-2*rigT+2,3)/2;r=lerpRig(rigFrom,rig,e);
-    // fly higher when travelling far
-    const far=Math.hypot(rig.c[0]-rigFrom.c[0],rig.c[2]-rigFrom.c[2]);r=Object.assign({},r);r.c=r.c.slice();r.c[1]+=Math.sin(Math.PI*e)*Math.min(far*.12,900);}
-  const yaw=r.yaw+user.yaw,pitch=Math.max(-1.2,Math.min(1.2,r.pitch+user.pitch)),d=r.d*user.zoom;
-  let c=r.c;
-  if(curMode===0&&rigT>=1&&lastW){c=[lastW.x,1.,lastW.z];}
-  let dd=d;
-  if(curMode===0&&introOn){const k=ss(1.5,13,timeNow);dd=d*(.42+.58*k);}
-  let pos=[c[0]+dd*Math.sin(yaw)*Math.cos(pitch),c[1]+dd*Math.sin(pitch),c[2]+dd*Math.cos(yaw)*Math.cos(pitch)];
-  if(curMode!==2&&curMode!==3&&!still){const a=Math.min(dd*.0035,.06);pos[0]+=Math.sin(timeNow*.5)*a;pos[1]+=Math.sin(timeNow*.31+1.)*a*1.2;pos[2]+=Math.cos(timeNow*.43)*a;}
-  if(curMode===0&&pos[1]<.35)pos[1]=.35;
-  if(curMode===4){pos[1]=Math.max(.5,Math.min(pos[1],5));pos[2]=Math.min(pos[2],-2);pos[0]=Math.max(-2.5,Math.min(pos[0],3.5));}
-  const tar=[c[0],c[1]+r.lift*(curMode===0?1:1),c[2]];
-  return {pos,tar,fov:r.fov*Math.PI/180};
+  const i=Math.min(Math.floor(u),STOPS.length-2),f=Math.min(Math.max(u-i,0),1);
+  const A=STOPS[i],B=STOPS[i+1];
+  let pos,tar,fov,cave;
+  if(A.cave||B.cave){
+    // into or out of the cave: a short white-out
+    const e=ease(f);
+    if(f<.5){const k=ss(0,.5,f);pos=mix(A.pos,mix(A.pos,A.tar,.25),k);tar=A.tar;fov=A.fov;cave=!!A.cave;}
+    else{const k=ss(1,.5,f);pos=mix(B.pos,mix(B.pos,B.tar,.25),k);tar=B.tar;fov=B.fov;cave=!!B.cave;}
+    fadeA=1-Math.abs(f-.5)*2;fadeA=ss(.35,1,fadeA);
+  }else{
+    const e=ease(f);
+    pos=mix(A.pos,B.pos,e);tar=mix(A.tar,B.tar,e);fov=A.fov+(B.fov-A.fov)*e;cave=false;fadeA=0;
+    const far=Math.hypot(B.pos[0]-A.pos[0],B.pos[2]-A.pos[2]);
+    const arc=Math.sin(Math.PI*e)*Math.min(far*.1,700);pos[1]+=arc;tar[1]+=arc*.6;
+  }
+  // the lake view follows the walker during the opening walk
+  if(i===0&&f<.02&&lastW&&walkT<14){const dx=lastW.x-PF.x;pos=[pos[0]+dx*.8,pos[1],pos[2]];tar=[tar[0]+dx*.8,tar[1],tar[2]];}
+  // look around: turn the head
+  let d=[tar[0]-pos[0],tar[1]-pos[1],tar[2]-pos[2]];
+  const cy=Math.cos(user.yaw),sy=Math.sin(user.yaw);d=[d[0]*cy+d[2]*sy,d[1],-d[0]*sy+d[2]*cy];
+  const hl=Math.hypot(d[0],d[2]);d[1]+=Math.tan(user.pitch)*hl;
+  // breathing, hand-held
+  if(!still){const a=cave?.02:(Math.round(u)===4||Math.round(u)===6?0:.03);pos=[pos[0]+Math.sin(timeNow*.5)*a,pos[1]+Math.sin(timeNow*.31+1.)*a*1.2,pos[2]+Math.cos(timeNow*.43)*a];}
+  tar=[pos[0]+d[0],pos[1]+d[1],pos[2]+d[2]];
+  return {pos,tar,fov:Math.max(30,Math.min(85,fov*user.zoom))*Math.PI/180,cave};
 }
 function rayDir(cam,px,py){
   const W=cv.clientWidth,H=cv.clientHeight;
-  const u=(px-.5*W)/H,v=(.5*H-py)/H;
+  const uu0=(px-.5*W)/H,v=(.5*H-py)/H;
   const sub=(a,b)=>a.map((x,i)=>x-b[i]),nrm=a=>{const l=Math.hypot(...a);return a.map(x=>x/l);},cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
   const ww=nrm(sub(cam.tar,cam.pos)),uu=nrm(cr(ww,[0,1,0])),vv=cr(uu,ww),f=.5/Math.tan(cam.fov/2);
-  return nrm([u*uu[0]+v*vv[0]+f*ww[0],u*uu[1]+v*vv[1]+f*ww[1],u*uu[2]+v*vv[2]+f*ww[2]]);
+  return nrm([uu0*uu[0]+v*vv[0]+f*ww[0],uu0*uu[1]+v*vv[1]+f*ww[1],uu0*uu[2]+v*vv[2]+f*ww[2]]);
 }
 
 // ---- UI ----
-const stEl=document.getElementById('st');
-ST.forEach((s,i)=>{const b=document.createElement('button');b.textContent=s.k;b.onclick=()=>go(i);stEl.appendChild(b);});
+const dotsEl=document.getElementById('dots');
+const fillEl=document.createElement('div');fillEl.className='fill';dotsEl.appendChild(fillEl);
+STOPS.forEach((s,i)=>{const b=document.createElement('button');b.innerHTML='<i></i>';b.appendChild(document.createTextNode(s.k));b.onclick=()=>{uGoal=i;hideHint();};dotsEl.appendChild(b);});
 const todEl=document.getElementById('tod'),frzEl=document.getElementById('frz');
 todEl.value=tod*1000;frzEl.value=frz*1000;
-todEl.oninput=()=>{tod=todEl.value/1000;todTarget=null;};
+todEl.oninput=()=>{tod=todEl.value/1000;todManual=true;};
 frzEl.oninput=()=>{frz=frzEl.value/1000;};
-document.getElementById('sunbtn').onclick=()=>{tod=0;todTarget=.045;};
-const cap=document.getElementById('cap');
-document.getElementById('capx').onclick=()=>{cap.classList.toggle('min');document.getElementById('capx').textContent=cap.classList.contains('min')?'展开':'收起';};
-let capTimer=0;function setCap(){clearTimeout(capTimer);cap.classList.remove('min');document.getElementById('capx').textContent='收起';capTimer=setTimeout(()=>{cap.classList.add('min');document.getElementById('capx').textContent='展开';},still?1e9:15000);const s=ST[st];document.getElementById('capt').textContent=s.name;document.getElementById('capr').textContent=s.ref;document.getElementById('capp').textContent=s.txt;[...stEl.children].forEach((b,i)=>b.classList.toggle('on',i===st));}
-setCap();
-function go(i){
-  if(i===st)return;
-  const toCave=ST[i].mode===4,fromCave=curMode===4;
-  const cam=camera();
-  if(toCave||fromCave){
-    if(fadeBusy)return;fadeBusy=true;const f=document.getElementById('fade');f.style.opacity=1;
-    setTimeout(()=>{st=i;curMode=ST[i].mode;rig=JSON.parse(JSON.stringify(ST[i].rig));rigFrom=null;rigT=1;user={yaw:0,pitch:0,zoom:1};setCap();f.style.opacity=0;fadeBusy=false;},750);
-  }else{
-    const cur=Object.assign({},rig);cur.c=rig.c.slice();
-    // fold user offset into the starting rig so the flight starts where we are
-    cur.yaw+=user.yaw;cur.pitch+=user.pitch;cur.d*=user.zoom;
-    if(rigFrom&&rigT<1){Object.assign(cur,lerpRig(rigFrom,rig,rigT));}
-    rigFrom=cur;rig=JSON.parse(JSON.stringify(ST[i].rig));rigT=0;user={yaw:0,pitch:0,zoom:1};
-    st=i;curMode=ST[i].mode;setCap();
-  }
-}
-// pointer input
-const ptrs=new Map();let downAt=null,pinch0=null;
-cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);vel.x=0;vel.y=0;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptrs.size===1)downAt={x:e.clientX,y:e.clientY,t:performance.now(),moved:0};if(ptrs.size===2){const a=[...ptrs.values()];pinch0={d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),z:user.zoom};}});
+document.getElementById('todauto').onclick=()=>{todManual=false;};
+document.getElementById('adj').onclick=()=>document.getElementById('panel').classList.toggle('on');
+const cap=document.getElementById('cap');let capShown=-1;
+function showCap(i){if(i===capShown)return;capShown=i;if(i<0){cap.classList.remove('on');return;}
+  const s=STOPS[i];cap.classList.remove('on');setTimeout(()=>{if(capShown!==i)return;document.getElementById('capt').textContent=s.k;document.getElementById('capp').textContent=s.txt;document.getElementById('capr').textContent=s.ref;cap.classList.add('on');},350);}
+const hintEl=document.getElementById('hint');let hinted=false;
+function showHint(){hintEl.style.opacity=1;}function hideHint(){hintEl.style.opacity=0;hinted=true;}
+
+// pointer input: drag up to walk, sideways to look, pinch to zoom, tap the water
+const ptrs=new Map();let downAt=null,pinch0=null,axis=null;const vel={x:0};let lastMove=0,moving=0;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);vel.x=0;uGoal=null;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptrs.size===1){downAt={x:e.clientX,y:e.clientY,t:performance.now(),moved:0};axis=null;}if(ptrs.size===2){const a=[...ptrs.values()];pinch0={d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),z:user.zoom};}});
 cv.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
-  if(ptrs.size===1){user.yaw-=dx*.0045;user.pitch+=dy*.003;const nw=performance.now(),dtm=Math.max((nw-(p.t||nw-16))/1000,.008);p.t=nw;vel.x=vel.x*.5+.5*dx*.0045/dtm;vel.y=vel.y*.5+.5*dy*.003/dtm;introOn=false;lastMove=nw;if(downAt)downAt.moved+=Math.abs(dx)+Math.abs(dy);}
-  else if(ptrs.size===2&&pinch0){const a=[...ptrs.values()];const d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);user.zoom=Math.max(.35,Math.min(2.6,pinch0.z*pinch0.d/d));}});
-function up(e){if(ptrs.size===1&&performance.now()-lastMove>90){vel.x=0;vel.y=0;}ptrs.delete(e.pointerId);if(ptrs.size<2)pinch0=null;if(ptrs.size===0&&downAt){if(downAt.moved<8&&performance.now()-downAt.t<450)tap(e.clientX,e.clientY);downAt=null;}}
+  if(ptrs.size===1&&downAt){downAt.moved+=Math.abs(dx)+Math.abs(dy);
+    if(!axis&&downAt.moved>10){axis=Math.abs(e.clientY-downAt.y)>Math.abs(e.clientX-downAt.x)*.8?'walk':'look';hideHint();}
+    const nw=performance.now(),dtm=Math.max((nw-(p.t||nw-16))/1000,.008);p.t=nw;lastMove=nw;
+    if(axis==='walk'){const du=-dy*.0034;u=Math.max(0,Math.min(STOPS.length-1,u+du));uVel=uVel*.5+.5*du/dtm;}
+    else if(axis==='look'){user.yaw-=dx*.004;vel.x=vel.x*.5+.5*dx*.004/dtm;}
+  }else if(ptrs.size===2&&pinch0){const a=[...ptrs.values()];const d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);user.zoom=Math.max(.5,Math.min(1.6,pinch0.z*pinch0.d/d));}});
+function up(e){if(ptrs.size===1&&performance.now()-lastMove>90){vel.x=0;if(axis==='walk')uVel*=.3;}ptrs.delete(e.pointerId);if(ptrs.size<2)pinch0=null;if(ptrs.size===0&&downAt){if(downAt.moved<8&&performance.now()-downAt.t<450)tap(e.clientX,e.clientY);downAt=null;}}
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
-cv.addEventListener('wheel',e=>{e.preventDefault();introOn=false;user.zoom=Math.max(.35,Math.min(2.6,user.zoom*Math.exp(e.deltaY*.001)));},{passive:false});
+cv.addEventListener('wheel',e=>{e.preventDefault();uGoal=null;hideHint();u=Math.max(0,Math.min(STOPS.length-1,u+e.deltaY*.0012));uVel=e.deltaY*.02;},{passive:false});
+addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='ArrowRight'){uGoal=Math.min(STOPS.length-1,Math.round(u)+1);hideHint();}else if(e.key==='ArrowDown'||e.key==='ArrowLeft'){uGoal=Math.max(0,Math.round(u)-1);hideHint();}});
 let lastTap=0;
-function tap(px,py){const nw=performance.now();if(nw-lastTap<320){user={yaw:0,pitch:0,zoom:1};lastTap=0;return;}lastTap=nw;plip();const cam=camera();const rd=rayDir(cam,px,py);if(rd[1]>=0)return;const t=-cam.pos[1]/rd[1];addRip(cam.pos[0]+rd[0]*t,cam.pos[2]+rd[2]*t,1);}
+function tap(px,py){const nw=performance.now();if(nw-lastTap<320){user={yaw:0,pitch:0,zoom:1};lastTap=0;return;}lastTap=nw;plip();const cam=camera();const rd=rayDir(cam,px,py);if(rd[1]>=0)return;const t=-cam.pos[1]/rd[1];if(t>400)return;addRip(cam.pos[0]+rd[0]*t,cam.pos[2]+rd[2]*t,1);}
 function addRip(x,z,a){rips.set([x,z,timeNow,a],ripI*4);ripI=(ripI+1)%6;}
 for(let i=0;i<6;i++)rips.set([0,0,-100,0],i*4);
-// hint
-setTimeout(()=>{const h=document.getElementById('hint');h.style.opacity=1;setTimeout(()=>h.style.opacity=0,3800);},6500);
-
+setTimeout(()=>{if(!hinted&&!still)showHint();},7000);
+setTimeout(()=>{if(!hinted)hintEl.style.opacity=0;},13000);
 // ---- sound: wind, lapping water, ice ----
 let A=null,lastFrz=frz,pewT=0,dripT=2;
 function audioInit(){
@@ -1017,10 +1034,10 @@ function boomS(){burst(A&&A.br,'lowpass',140,.08,1.6,5.5);burst(A&&A.wh,'lowpass
 function pewS(){tone(3200,180,.32,.08);tone(2600,160,.28,.05,.11);tone(2000,150,.3,.03,.24);}
 function audioTick(dt,S){
   if(!A)return;const t=A.ac.currentTime,g=.5+.5*Math.sin(timeNow*.23)*Math.sin(timeNow*.11+1);
-  const base=[.2,.17,.24,.34,.06][curMode];
+  const base=STOPS[Math.round(u)].wind;
   A.wind.gg.gain.setTargetAtTime(base*(.45+.75*g),t,.5);A.wind.fl.frequency.setTargetAtTime(260+520*g,t,.6);
-  A.hiss.gg.gain.setTargetAtTime((curMode===4?0:.012+.03*g*g)*(curMode===3?1.6:1),t,.5);
-  A.lap.gg.gain.setTargetAtTime((curMode<=1?.16*(1-frz):curMode===4?.05:0)*(.6+.4*Math.sin(timeNow*1.3)),t,.3);
+  A.hiss.gg.gain.setTargetAtTime((curMode===4?0:.012+.03*g*g)*(Math.round(u)>=5?1.6:1),t,.5);
+  A.lap.gg.gain.setTargetAtTime((Math.round(u)<=1&&curMode!==4?.16*(1-frz):curMode===4?.05:0)*(.6+.4*Math.sin(timeNow*1.3)),t,.3);
   if(frz>lastFrz+.04&&timeNow>pewT){pewS();pewT=timeNow+.5;lastFrz=frz;}else if(frz<lastFrz)lastFrz=frz;
   if(curMode===4){dripT-=dt;if(dripT<0){tone(1100+Math.random()*900,2400,.06,.07);dripT=1.5+Math.random()*3;}}
 }
@@ -1031,42 +1048,59 @@ document.getElementById('snd').onclick=()=>{
 };
 // ---- render loop ----
 function resize(){const dpr=Math.min(window.devicePixelRatio||1,2);const sc=scale*(moving>0?.72:1);const w=Math.max(2,Math.round(cv.clientWidth*dpr*sc)),h=Math.max(2,Math.round(cv.clientHeight*dpr*sc));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}gl.viewport(0,0,cv.width,cv.height);}
-let firstDone=false,introT=0,calveWait=3,introOn=!still,lastW=null;const vel={x:0,y:0};let lastMove=0,moving=0;
-if(!still&&hashOpt.t===undefined){tod=0.0;todTarget=.042;}
+let firstDone=false,calveWait=3,lastW=null;
+const fadeEl=document.getElementById('fade');
 function frame(now){
   const dt=Math.min((now-lastDraw)/1000,.1);lastDraw=now;
   timeNow=now/1000-t0;
   if(firstDone&&!still){
-    // adaptive resolution
     acc+=dt;frames++;
     if(acc>1.2){const fps=frames/acc;if(fps<26&&scale>.26)scale=Math.max(.26,scale*.86);else if(fps>52&&scale<1)scale=Math.min(1,scale*1.1);acc=0;frames=0;}
     walkT+=dt;
-    if(ptrs.size===0&&(Math.abs(vel.x)>.002||Math.abs(vel.y)>.002)){user.yaw-=vel.x*dt;user.pitch+=vel.y*dt;const k=Math.exp(-dt*4.5);vel.x*=k;vel.y*=k;}
-    const mv=ptrs.size>0||rigT<1||Math.abs(vel.x)>.05||Math.abs(vel.y)>.05;moving=mv?.25:Math.max(0,moving-dt);
-    if(todTarget!==null){introT+=dt;tod+=(todTarget-tod)*Math.min(dt*.32,1);if(Math.abs(todTarget-tod)<.0005){tod=todTarget;todTarget=null;}todEl.value=tod*1000;}
-    if(rigT<1)rigT=Math.min(1,rigT+dt/3.2);
+    // walking along the route: momentum, then settle at the nearest place
+    if(ptrs.size===0||axis!=='walk'){
+      if(uGoal!==null){const d=uGoal-u;uVel+=(d*7-uVel*4.2)*dt;if(Math.abs(d)<.002&&Math.abs(uVel)<.01){u=uGoal;uVel=0;uGoal=null;}}
+      else{uVel*=Math.exp(-dt*2.2);const tgt=Math.round(u+uVel*.35);const d=Math.max(0,Math.min(STOPS.length-1,tgt))-u;if(Math.abs(uVel)<.6)uVel+=(d*5-uVel*1.8)*dt;}
+      u=Math.max(0,Math.min(STOPS.length-1,u+uVel*dt));
+    }
+    if(ptrs.size===0&&Math.abs(vel.x)>.002){user.yaw-=vel.x*dt;vel.x*=Math.exp(-dt*4.5);}
+    if(Math.abs(uVel)>.05)user.yaw*=Math.exp(-dt*1.2);
+    const mv=ptrs.size>0||Math.abs(uVel)>.05||Math.abs(vel.x)>.05;moving=mv?.25:Math.max(0,moving-dt);
+    if(!todManual){const i=Math.min(Math.floor(u),STOPS.length-2),f=u-i;const want=STOPS[i].tod+(STOPS[i+1].tod-STOPS[i].tod)*ease(Math.min(Math.max(f,0),1));tod+=(want-tod)*Math.min(dt*1.5,1);todEl.value=tod*1000;}
     stepCalve(dt);
-    if(curMode===1&&rigT>=1){calveWait+=dt;if(!calve&&calveWait>6){startCalve();calveWait=-22;}}
+    const near=Math.round(u);
+    if(near===1&&Math.abs(u-1)<.08&&Math.abs(uVel)<.05){calveWait+=dt;if(!calve&&calveWait>7){startCalve();calveWait=-20;}}
   }
   resize();
+  const near=Math.round(u),stop=STOPS[near];
+  showCap(Math.abs(u-near)<.18?near:-1);
+  [...dotsEl.querySelectorAll('button')].forEach((b,i)=>b.classList.toggle('on',i===near));
+  fillEl.style.width=`calc(${u/(STOPS.length-1)*100}% - ${28*u/(STOPS.length-1)}px)`;
   const S=sunState(tod);
   document.getElementById('todl').textContent=todLabel(tod);
   document.getElementById('frzl').textContent=frz<.05?'融水':(frz<.5?'岸边结冰':(frz<.9?'大半封冻':'封冻'));
-  document.getElementById('gold').style.display=S.gold>.35?'block':'none';
-  const cam=camera();
+  const cam=camera();curMode=cam.cave?4:0;
+  fadeEl.style.transition='none';fadeEl.style.opacity=fadeA;
   gl.uniform2f(U.uRes,cv.width,cv.height);gl.uniform1f(U.uTime,timeNow);gl.uniform1i(U.uMode,curMode);
   gl.uniform3fv(U.uCam,cam.pos);gl.uniform3fv(U.uTar,cam.tar);gl.uniform1f(U.uFov,cam.fov);
   gl.uniform3fv(U.uSun,S.d);gl.uniform3fv(U.uSunC,S.sc);gl.uniform3fv(U.uSkyZ,S.zen);gl.uniform3fv(U.uSkyH,S.hor);gl.uniform1f(U.uGold,curMode===4?0:S.gold);
   gl.uniform1f(U.uFreeze,frz);
-  {const day=ss(.0,.4,S.y);gl.uniform1f(U.uDust,curMode===4?0:(curMode>=2?.25:.55)*(1-.6*day)+.35*frz);
-   const g=.55+.45*Math.sin(timeNow*.23)*Math.sin(timeNow*.11+1);gl.uniform2f(U.uWind,.75*g,.3*g);
-   gl.uniform1f(U.uBreath,(curMode===2||curMode===3)?.9:hashOpt.br!==undefined?+hashOpt.br:(timeNow/3.4)%1);}
+  const day=ss(.0,.4,S.y);
+  gl.uniform1f(U.uDust,curMode===4?0:stop.dust*(1-.6*day)+.35*frz);
+  const g=.55+.45*Math.sin(timeNow*.23)*Math.sin(timeNow*.11+1);gl.uniform2f(U.uWind,.75*g,.3*g);
   if(splashAt&&timeNow-splashAt.t<16)gl.uniform4f(U.uSplash,splashAt.x,splashAt.z,timeNow-splashAt.t,1);else gl.uniform4f(U.uSplash,0,0,0,0);
   audioTick(dt,S);gl.uniform1f(U.uExp,curMode===4?1.:S.ex);
+  // who stands where
+  let breathOn=true,showP=1;
+  const w=walker(dt,near);lastW=w;
   if(curMode===4){gl.uniform4f(U.uPer,caveP.x,caveP.y,caveP.z,-Math.PI/2);gl.uniform4f(U.uPose,0,0,1,Math.sin(timeNow*1.6));}
-  else{const w=walker(dt);lastW=w;gl.uniform4f(U.uPer,w.x,w.y,w.z,w.face);gl.uniform4f(U.uPose,w.phase,w.walking,w.look,Math.sin(timeNow*1.6));
-    if(w.walking>.5&&Math.sin(w.phase)*Math.sin(w.phase-dt*5.6)<0&&Math.random()<.0){}
-  }
+  else if(stop.who==='fp'){const dx=cam.tar[0]-cam.pos[0],dz=cam.tar[2]-cam.pos[2],l=Math.hypot(dx,dz),fx=dx/l,fz=dz/l;
+    gl.uniform4f(U.uPer,cam.pos[0]-fx*.13,cam.pos[1]-1.72,cam.pos[2]-fz*.13,Math.atan2(fx,fz));gl.uniform4f(U.uPose,0,0,0,0);showP=0;}
+  else if(stop.who==='none'){showP=0;breathOn=false;gl.uniform4f(U.uPer,0,-500,0,0);}
+  else if(stop.who==='field'){gl.uniform4f(U.uPer,IF.x,IF.y,IF.z,Math.atan2(pkD[0],pkD[1]));gl.uniform4f(U.uPose,0,0,-.35,Math.sin(timeNow*1.6));}
+  else{gl.uniform4f(U.uPer,w.x,w.y,w.z,w.face);gl.uniform4f(U.uPose,w.phase,w.walking,w.look,Math.sin(timeNow*1.6));}
+  gl.uniform1f(U.uShowP,showP);
+  gl.uniform1f(U.uBreath,!breathOn?.9:hashOpt.br!==undefined?+hashOpt.br:(timeNow/3.4)%1);
   gl.uniform4fv(U.uRip,rips);
   gl.drawArrays(gl.TRIANGLES,0,3);
   if(!firstDone){firstDone=true;const l=document.getElementById('load');l.style.opacity=0;setTimeout(()=>l.style.display='none',1300);document.title=still?'done':document.title;}
@@ -1074,9 +1108,7 @@ function frame(now){
 }
 document.addEventListener('visibilitychange',()=>{lastDraw=performance.now();});
 if(hashOpt.rip){const [x,z,a]=hashOpt.rip.split(',').map(Number);rips.set([x,z,-1.5,a||1],0);}
-if(hashOpt.look)walkT=99;
 if(hashOpt.spl){const [x,z,a]=hashOpt.spl.split(',').map(Number);splashAt={x,z,t:-a};}
-if(hashOpt.calve){startCalve();calve.x=60;calve.z=frontZ(60)-7.5;stepCalve(+hashOpt.calve);if(calve&&calve.hit){rips.set([calve.x,calve.z-6,-+hashOpt.ripage||-3,3],0);}}
 requestAnimationFrame(frame);
 })();
 </script>
