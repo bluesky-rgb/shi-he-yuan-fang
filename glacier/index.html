@@ -43,6 +43,13 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 #dots button.on i{background:#fff;transform:scale(1.5)}
 #hint{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);font-size:15px;letter-spacing:.2em;background:rgba(8,16,24,.42);padding:12px 22px;border-radius:18px;pointer-events:none;opacity:0;transition:opacity 1s;text-align:center;line-height:1.8}
 #hint small{font-size:11.5px;letter-spacing:.08em;opacity:.8}
+#signs{position:fixed;inset:0;pointer-events:none}
+.sign{position:absolute;left:0;top:0;pointer-events:auto;appearance:none;border:1px solid rgba(255,255,255,.35);background:rgba(120,60,20,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff4e6;font-family:inherit;font-size:13px;letter-spacing:.12em;padding:6px 12px 6px 10px;border-radius:4px;white-space:nowrap;display:none;text-shadow:0 1px 4px rgba(0,0,0,.5)}
+.sign:after{content:"";position:absolute;left:50%;top:100%;width:2px;height:18px;margin-left:-1px;background:rgba(255,240,220,.55)}
+#joy{position:fixed;width:120px;height:120px;border-radius:50%;border:1.5px solid rgba(255,255,255,.35);background:rgba(8,16,24,.18);pointer-events:none;opacity:0;transition:opacity .2s}
+#joy.on{opacity:1}
+#knob{position:absolute;left:36px;top:36px;width:48px;height:48px;border-radius:50%;background:rgba(240,248,252,.75);box-shadow:0 2px 10px rgba(0,0,0,.3)}
+#flash{position:fixed;left:50%;top:22%;transform:translateX(-50%);font-size:14px;letter-spacing:.1em;background:rgba(8,16,24,.5);padding:9px 18px;border-radius:14px;pointer-events:none;opacity:0;transition:opacity .6s;white-space:nowrap}
 #nogl{position:fixed;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:30px;line-height:1.8}
 @media (max-width:700px){.top .n{font-size:20px}#dots button{font-size:11px;min-width:36px}}
 </style>
@@ -59,7 +66,10 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 </div>
 <div id="cap"><div id="capt"></div><p id="capp"></p><div class="ref" id="capr"></div></div>
 <div id="route"><div id="dots"></div></div>
-<div id="hint">往上拖动，向前走 · 左右划，看四周<br><small>电脑上：滚轮往前走，按住鼠标拖动看四周，W/S 前后，A/D 转头</small></div>
+<div id="signs"></div>
+<div id="joy"><div id="knob"></div></div>
+<div id="flash"></div>
+<div id="hint">左下角按住拖动，往前走 · 右边拖动，看四周<br><small>沿着路走会快一些，路牌点一下自动走过去。电脑上：W/S 或方向键走，A/D 侧步，鼠标拖动看，滚轮也能走</small></div>
 <div id="load"><div class="t">冰川</div><div class="s">正在把冰川搬过来…</div></div>
 <div id="nogl">这台设备的浏览器没有打开 WebGL，看不到三维画面。<br>可以换 Safari 或 Chrome 再试。</div>
 
@@ -182,6 +192,17 @@ float terrainM(vec2 p,int o,out float mat){
   }
   float h=max(ice,M);
   mat=ice>=M?1.:0.;
+  // the east lateral moraine: a long gravel ridge the glacier pushed up along its right bank. The trail runs on it.
+  {float xr=c+W*1.04+40.*(n2(vec2(z*.002,5.))-.5)+8.*(n2(vec2(z*.01,8.))-.5);float dR=x-xr;
+   float hcr=glS(z)+38.+10.*(n2(vec2(z*.004,9.))-.5)-260.*smoothstep(7600.,8600.,z)+45.*smoothstep(4200.,4700.,z)*(1.-smoothstep(6400.,7000.,z))+7.*(n2(vec2(z*.015,3.))-.5)+3.*(n2(vec2(z*.06,1.))-.5);
+   float ad=sqrt(dR*dR+36.);float ridge=hcr-(dR<0.?.42*ad+.0016*ad*ad:.26*ad+.0007*ad*ad)+3.*exp(-ad*ad/40.);
+   if(ridge>h-8.){ridge+=1.4*(n2(p*.06)-.5)+(o>5?.6*(n2(p*.23)-.5)+.25*(n2(p*.9)-.5):0.);
+     if(ridge>h){h=ridge;mat=2.;}}}
+  // a low gravel shoal (an old recessional moraine) runs from the spit across the lake to the east shore
+  if(z>940.&&z<1215.&&x>4.&&x<2400.){
+    float zc=min(1000.+140.*smoothstep(0.,420.,x),frontZ(x)-46.);float dz=z-zc;
+    float sp=.78-.034*dz*dz+.12*(n2(p*.9)-.5)+.06*(n2(p*3.1)-.5);
+    if(sp>h){h=sp;mat=2.;}}
   // southern shore & hills
   float sh=smoothstep(80.,-40.,z);
   if(sh>0.){float b=.9-z*.035+.5*fbm(p/7.,3)+smoothstep(-150.,-1600.,z)*(120.+420.*fbm(p/900.,4));h=mix(h,b,sh);mat=mix(mat,2.,sh);}
@@ -320,26 +341,25 @@ vec2 traceObj(vec3 ro,vec3 rd,float tmax,int steps){
 
 // --------------- terrain march ---------------
 float trace(vec3 ro,vec3 rd,float tmax,int steps,int lod){
-  float t=.2,tp=.2;
-  for(int i=0;i<200;i++){
-    if(i>=steps)break;
-    vec3 p=ro+rd*t;
-    if(t>tmax||(p.y>6800.&&rd.y>0.))return -1.;
-    int o=lod>0?lod:(t<400.?7:(t<4000.?6:5));
+  // one terrain call per iteration: march, and after the first overshoot bisect in the same loop
+  float t=.2,tp=.2,a=0.,b=0.;int ref=0;int o=7;
+  for(int i=0;i<207;i++){
+    if(ref==0&&i>=steps)break;
+    float tt=ref>0?.5*(a+b):t;
+    vec3 p=ro+rd*tt;
+    if(ref==0){if(t>tmax||(p.y>6800.&&rd.y>0.))return -1.;o=lod>0?lod:(t<400.?7:(t<4000.?6:5));}
     float h=p.y-max(terrain(p.xz,o),-1.);
-    if(h<0.){
-      float a=tp,b=t;
-      for(int j=0;j<7;j++){float m=.5*(a+b);vec3 q=ro+rd*m;if(q.y-max(terrain(q.xz,o),-1.)<0.)b=m;else a=m;}
-      return .5*(a+b);
-    }
+    if(ref>0){if(h<0.)b=tt;else a=tt;ref++;if(ref>7)return .5*(a+b);continue;}
+    if(h<0.){a=tp;b=t;ref=1;continue;}
     if(h<.0012*t+.002)return t;
     float stp=max(h*.48,.0025*t+.03);if(h<25.)stp=min(stp,.012*t+1.2);
     tp=t;t+=stp;
   }
   return -1.;
 }
-vec3 tNorm(vec2 p,float t,int o){float e=.03+t*.0012;
-  return normalize(vec3(terrain(p-vec2(e,0.),o)-terrain(p+vec2(e,0.),o),2.*e,terrain(p-vec2(0.,e),o)-terrain(p+vec2(0.,e),o)));}
+vec3 tNorm(vec2 p,float t,int o){float e=.03+t*.0012;float hs[4];
+  for(int i=0;i<4;i++){vec2 d=i==0?vec2(-e,0.):(i==1?vec2(e,0.):(i==2?vec2(0.,-e):vec2(0.,e)));hs[i]=terrain(p+d,o);}
+  return normalize(vec3(hs[0]-hs[1],2.*e,hs[2]-hs[3]));}
 float tShadow(vec3 p,vec3 L){
   if(L.y<=0.)return 0.;
   float res=1.,t=6.;
@@ -381,9 +401,23 @@ vec3 shadeTerrain(vec3 p,vec3 rd,float t,bool full){
   float nz=fbm(p.xz*.01,3);
   if(mat>1.5){
     // gravel bar / beach: wet near water
+    // lumps and hollows in the gravel catch the light
+    {float nd=1.-smoothstep(8.,260.,t);if(nd>0.){vec3 g1=n2d(p.xz*.32),g2=n2d(p.xz*1.5+5.),g3=n2d(p.xz*.07+2.);
+      n=normalize(n+vec3(-(g1.y*.32*.7+g2.y*1.5*.08+g3.y*.07*3.),0.,-(g1.z*.32*.7+g2.z*1.5*.08+g3.z*.07*3.))*nd);}}
+    // moraine gravel: grey stones of every size; fine grain only close up, boulders and colour patches further away
+    float near=1.-smoothstep(15.,70.,t);
     float pb=n2(p.xz*7.)*.5+n2(p.xz*23.)*.3+n2(p.xz*60.)*.2;
-    alb=mix(vec3(.2,.19,.17),vec3(.42,.39,.35),pb);
-    alb=mix(alb,vec3(.33,.27,.22),smoothstep(.6,.8,n2(p.xz*2.3))*.6);
+    float big=fbm(p.xz*.025,3),mid=n2(p.xz*.35);
+    vec3 farC=mix(vec3(.27,.26,.245),vec3(.5,.48,.44),big*.8+mid*.3);
+    vec3 nearC=mix(vec3(.2,.19,.17),vec3(.44,.41,.37),pb);
+    alb=mix(farC,nearC*(.8+.5*big),near);
+    vec2 vb=vor(p.xz*.45);float stone=smoothstep(.55,.25,vb.x)*step(.55,h12(floor(p.xz*.45)+3.));
+    alb=mix(alb,mix(vec3(.36,.35,.33),vec3(.58,.56,.52),h12(floor(p.xz*.45))),stone*(1.-smoothstep(150.,500.,t))*.8);
+    alb=mix(alb,vec3(.33,.27,.22),smoothstep(.6,.8,n2(p.xz*2.3))*.5*near);
+    // gullies down the steep inner flank, and old snow lying in hollows higher up
+    alb*=1.-.18*(1.-smoothstep(.55,.85,slope))*smoothstep(.4,.7,n2(vec2((p.x-p.z)*.08,p.y*.02)));
+    float snw=smoothstep(380.,900.,p.y)*smoothstep(.8,.95,slope+.15*(n2(p.xz*.05)-.5))*smoothstep(.45,.6,n2(p.xz*.018)+.3*smoothstep(800.,1300.,p.y));
+    alb=mix(alb,vec3(.88,.91,.96),snw);snowF=max(snowF,snw);iceAmt=snw*.5;
     float wet=smoothstep(.2,.03,p.y);
     alb*=1.-.5*wet;spec=wet*.9;
     if(p.y>.5)alb=mix(alb,vec3(.3,.28,.24),.3);
@@ -923,7 +957,7 @@ const n2j=(x,y)=>{const px=Math.floor(x),py=Math.floor(y);let fx=x-px,fy=y-py;fx
 const frontZ=x=>ZF+110*(n2j(x*.0025,3)-.5)+35*(n2j(x*.012,7)-.5)+7*n2j(x*.07,1)+3*n2j(x*.23,5);
 // calving: a serac column breaks off the front and drops into the lake
 let calve=null,splashAt=null;
-function startCalve(){const x=-10+Math.random()*120;const z=frontZ(x)-7.5;calve={x,z,t:0,hit:false,top:44};}
+function startCalve(){const x=(typeof P!=='undefined'?P.x:40)-50+Math.random()*100;const z=frontZ(x)-7.5;calve={x,z,t:0,hit:false,top:44};}
 function stepCalve(dt){
   if(!calve)return;calve.t+=dt;const c=calve,sy=17;let y,zz=c.z,rot=.1;
   const fallStart=.9;
@@ -944,6 +978,40 @@ const P0={x:7,z:1000.2},PF={x:-1.,z:999.25};
 const caveP={x:1.75,y:.17,z:-19};
 const glW=z=>1250-430*ss(3800,4700,z)*(1-ss(6300,7300,z))+1700*ss(9000,20000,z);
 const fbm2=(x,y)=>{let s=0,a=.5;for(let i=0;i<2;i++){s+=a*n2j(x,y);const nx=1.6*x-1.2*y,ny=1.2*x+1.6*y;x=nx;y=ny;a*=.5;}return s;};
+// ---- the same ground as the shader, so you can walk on it ----
+const R2=(a,b)=>R[((b&255)*N)+(a&255)]/255;
+const n2d=(x,y)=>{const px=Math.floor(x),py=Math.floor(y),fx=x-px,fy=y-py;const ux=fx*fx*(3-2*fx),uy=fy*fy*(3-2*fy),dx=6*fx*(1-fx),dy=6*fy*(1-fy);
+  const a=R2(px,py),b=R2(px+1,py),c=R2(px,py+1),d=R2(px+1,py+1),k=a-b-c+d;return [a+(b-a)*ux+(c-a)*uy+k*ux*uy,dx*((b-a)+k*uy),dy*((c-a)+k*ux)];};
+const fbmJ=(x,y,o)=>{let s=0,a=.5;for(let i=0;i<o;i++){s+=a*n2j(x,y);const nx=1.6*x-1.2*y,ny=1.2*x+1.6*y;x=nx;y=ny;a*=.5;}return s;};
+const eroJ=(x,y,o)=>{let a=0,b=.5,gx=0,gy=0;for(let i=0;i<o;i++){const n=n2d(x,y);gx+=n[1];gy+=n[2];a+=b*n[0]/(1+gx*gx+gy*gy);b*=.5;const nx=1.6*x-1.2*y,ny=1.2*x+1.6*y;x=nx;y=ny;}return a;};
+const pkJ=(x,z,cx,cz,H,Rr,e)=>{const r=Math.hypot(x-cx,z-cz);return H*Math.pow(Math.max(1-r/Rr,0),e);};
+const peaksJ=(x,z)=>Math.max(pkJ(x,z,-5600,17500,6100,8600,1.6),pkJ(x,z,6200,13500,4900,6800,1.5),pkJ(x,z,-7800,5200,2700,5000,1.35),pkJ(x,z,6800,4200,2500,4300,1.35),pkJ(x,z,3200,30000,3400,7000,1.5),pkJ(x,z,-4500,34000,3000,6500,1.5));
+const fr1=v=>v-Math.floor(v);
+function iceReliefJ(x,z,rel){
+  const z1=ss(ZF,ZF+60,z)*(1-ss(ZF+700,ZF+1800,z)),z2=ss(4200,4600,z)*(1-ss(6300,7200,z)),z3=ss(.55,.95,Math.abs(rel))*ss(ZF+800,3000,z)*(1-ss(6500,8200,z));let h=0;
+  if(z1+z2>.001){const L=38+(60-38)*z2,Aa=6+(38-6)*z2;const w=n2j(x*.004,z*.004)*3+n2j(x*.011,z*.011)*1.2;const uu=z/L+w+.0009*x*x/L*.3;const c1=Math.abs(fr1(uu)-.5)*2;
+    const v=x/(L*1.4)+n2j(x*.008+7,z*.008+7)*2;const c2=Math.abs(fr1(v)-.5)*2;const blk=ss(.02,.4,c1)*ss(0,.25,c2);const top=.65+.5*n2j(x*.06,z*.06)+.25*n2j(x*.19,z*.19);h+=(z1+z2)*Aa*blk*top;}
+  const z0=ss(ZF-60,ZF,z)*(1-ss(ZF+60,ZF+140,z));
+  if(z0>.001){const v=x/17+n2j(x*.015,1)*2.5;const c=Math.abs(fr1(v)-.5)*2;h+=z0*(-12*(1-ss(0,.35,c))+9*n2j(x*.06,z*.04)*ss(.3,.8,c));}
+  if(z3>.001){const uu=(z*.7+Math.abs(x-mea(z))*.7)/24+n2j(x*.01,z*.01)*2;const c=Math.abs(fr1(uu)-.5)*2;h-=z3*6*(1-ss(0,.18,c));}
+  return h;}
+// returns [height, material]: 0 rock/snow, 1 ice, 2 gravel; water is below 0
+function groundJ(x,z){
+  const c=mea(z),ax=Math.abs(x-c),W=glW(z);const side=ss(W*.8,W+650,ax);const zf=frontZ(x);const fr=ss(zf-2.5,zf+2.5,z);const rel=(x-c)/W;
+  let sI=glS(z)-30*rel*rel+6*fbmJ(x*.004,z*.004,2)+3*(n2j(x*.0009,z*.0009)-.5)*ss(8500,10500,z)+18*(n2j(x*.006,2)-.4)*(1-ss(ZF+100,ZF+900,z));
+  if(fr>0)sI+=iceReliefJ(x,z,rel);
+  const ice=-30+(sI+30)*fr;const pkh=peaksJ(x,z);let M=-500;
+  if(side>0||pkh>0){let base=55+eroJ(x/2600,z/2600,7)*3600*ss(W,W+3900,ax)*(.6+.4*n2j(x/9000,z/9000));
+    base+=ss(W*.95,W+700,ax)*ss(3600,4500,z)*(1-ss(6500,7600,z))*(520+480*eroJ(x/700+5,z/700+5,6)+260*eroJ(x/240+9,z/240+9,5));
+    const rg=eroJ(x/1700+3,z/1700+3,7);M=-500+(base+500)*side+pkh*(.55+.9*rg);}
+  let h=Math.max(ice,M),mat=ice>=M?1:0;
+  {const xr=c+W*1.04+40*(n2j(z*.002,5)-.5)+8*(n2j(z*.01,8)-.5),dR=x-xr;const hcr=glS(z)+38+10*(n2j(z*.004,9)-.5)-260*ss(7600,8600,z)+45*ss(4200,4700,z)*(1-ss(6400,7000,z))+7*(n2j(z*.015,3)-.5)+3*(n2j(z*.06,1)-.5);const ad=Math.sqrt(dR*dR+36);let ridge=hcr-(dR<0?.42*ad+.0016*ad*ad:.26*ad+.0007*ad*ad)+3*Math.exp(-ad*ad/40);
+   if(ridge>h-8){ridge+=1.4*(n2j(x*.06,z*.06)-.5)+.6*(n2j(x*.23,z*.23)-.5)+.25*(n2j(x*.9,z*.9)-.5);if(ridge>h){h=ridge;mat=2;}}}
+  if(z>940&&z<1215&&x>4&&x<2400){const zc=Math.min(1000+140*ss(0,420,x),zf-46),dz=z-zc;const sp=.78-.034*dz*dz+.12*(n2j(x*.9,z*.9)-.5)+.06*(n2j(x*3.1,z*3.1)-.5);if(sp>h){h=sp;mat=2;}}
+  const shr=ss(80,-40,z);if(shr>0){const b=.9-z*.035+.5*fbmJ(x/7,z/7,3)+ss(-150,-1600,z)*(120+420*fbmJ(x/900,z/900,4));h=h+(b-h)*shr;if(shr>.5)mat=2;}
+  {const qx=(x-5)/9,qz=(z-1000)/2.3;let e=Math.hypot(qx,qz);e+=.22*(n2j(x*.35,z*.35)-.5)+.08*(n2j(x*1.3,z*1.3)-.5);
+   if(e<1.4){const bar=.55-.42*e*e+.04*n2j(x*4,z*4)+.02*n2j(x*17,z*17)+.25*ss(.72,.95,n2j(x*1.1+9,z*1.1+9))-ss(.86,1.5,e)*31;if(bar>h){h=bar;mat=2;}}}
+  return [h,mat];}
 const iceGround=(x,z)=>{const rel=(x-mea(z))/glW(z);return glS(z)-30*rel*rel+6*fbm2(x*.004,z*.004)+3*(n2j(x*.0009,z*.0009)-.5)*ss(8500,10500,z);};
 function rigPose(c,yaw,pitch,d,lift){return {pos:[c[0]+d*Math.sin(yaw)*Math.cos(pitch),c[1]+d*Math.sin(pitch),c[2]+d*Math.cos(yaw)*Math.cos(pitch)],tar:[c[0],c[1]+lift,c[2]]};}
 const hashOpt={};location.hash.slice(1).split('&').forEach(s=>{const [k,v]=s.split('=');if(k)hashOpt[k]=v===undefined?'1':decodeURIComponent(v);});
@@ -953,22 +1021,61 @@ const TZ=2300,TX=mea(TZ)+1120;
 const AZO=hashOpt.saz!==undefined?+hashOpt.saz:.32;function azAt(t){return .75+(Math.PI-1.5)*t+AZO*Math.exp(-Math.pow((t-.062)/.03,2));}
 const SUNA=(t=>{const az=azAt(t);return [Math.cos(az),-Math.sin(az)];})(.062);
 const SR={x:IF.x+SUNA[0]*30,z:IF.z+SUNA[1]*30};SR.y=iceGround(SR.x,SR.z);
+// ---- the trail: one continuous footpath from the spit in the lake up to the snowfield ----
+const crestX=z=>mea(z)+glW(z)*1.04+40*(n2j(z*.002,5)-.5)+8*(n2j(z*.01,8)-.5);
+const shoalZ=x=>Math.min(1000+140*ss(0,420,x),frontZ(x)-46);
+function buildTrail(SRP){
+  const P=[];const add=(x,z)=>P.push([x,z]);
+  add(-1,999.25);add(6,1000.2);add(12,1000.6);
+  for(let x=20;x<=1320;x+=(x<500?20:40))add(x,shoalZ(x));
+  // climb the inner flank of the moraine diagonally
+  // switchbacks up the inner flank of the moraine, still on the lake side
+  const zig=[[-160,1140],[-140,1060],[-120,975],[-100,1060],[-80,1150],[-60,1060],[-42,970],[-28,1060],[-14,1150],[-5,1240],[0,1330]];
+  zig.forEach(p=>add(crestX(p[1])+p[0],p[1]));
+  for(let z=1420;z<=2480;z+=60)add(crestX(z),z);
+  // down to the edge of the ice for the cave, then back up
+  add(crestX(2540)-30,2540);add(crestX(2600)-75,2600);add(crestX(2660)-108,2660);add(crestX(2700)-118,2700);add(crestX(2740)-108,2740);add(crestX(2800)-75,2800);add(crestX(2860)-30,2860);
+  for(let z=2930;z<=8200;z+=(z>4300&&z<6500?40:70))add(crestX(z),z);
+  // step down onto the upper glacier and walk out across the snowfield
+  const end=[SRP.x,SRP.z];const st=[crestX(8200),8200];
+  for(let k=1;k<=28;k++){const f=k/28;const z=st[1]+(end[1]-st[1])*f;const x0=st[0]+(end[0]-st[0])*f;const bow=Math.sin(Math.PI*f)*-180;add(x0+bow,z);}
+  // resample evenly (2 m) with a light smoothing so the path flows
+  const sm=P;const _u=P.map((p,i)=>{if(i<3||i>P.length-2)return p;const a=P[i-1],b=P[i+1];return [(a[0]+2*p[0]+b[0])/4,(a[1]+2*p[1]+b[1])/4];});
+  const out=[];let acc=0;out.push({x:sm[0][0],z:sm[0][1],s:0});
+  for(let i=1;i<sm.length;i++){const a=sm[i-1],b=sm[i];const L=Math.hypot(b[0]-a[0],b[1]-a[1]);let t=(2-acc)/L;
+    while(t<=1){const x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t;out.push({x,z,s:out.length*2});t+=2/L;}acc=(acc+L)%2;acc=L*(1-(t-2/L))>0?L*(1-(t-2/L)):0;}
+  for(const q of out){const g=groundJ(q.x,q.z);q.y=Math.max(g[0],0.05);q.m=g[1];}
+  // smooth heights a little so the eye doesn't jitter over pebbles
+  const ys=out.map(q=>q.y);for(let i=2;i<out.length-2;i++)out[i].y=(ys[i-2]+ys[i-1]*2+ys[i]*3+ys[i+1]*2+ys[i+2])/9;
+  return out;}
+
 const STOPS=[
- {k:'冰湖',pos:[PF.x,.33+1.62,PF.z],tar:[30,10,1200],fov:66,tod:.014,who:'fpwalk',dust:.55,wind:.2,
-  txt:'天还没亮。你沿着碎石滩走到水边。冰川化成的水积在这里，没有风，湖面像一面镜子，对岸的冰墙倒映在水里。点一下水面，倒影会碎开又合上。',ref:'参考：西藏然乌来古冰川 · 冰岛杰古沙龙冰河湖'},
- {k:'冰崖',pos:[-9,1.0,989],tar:[18,34,1200],fov:76,tod:.02,who:'cliffwalk',dust:.4,wind:.17,calve:1,
-  txt:'湖的尽头是七十多米高的冰墙。冰川一路流到这里断开，大块的冰会崩下来砸进湖里。崖上一道道细纹，是一年年的雪压成的冰层。',ref:'参考：阿根廷莫雷诺冰川'},
- {k:'冰舌',pos:[TX+60,iceGround(TX,TZ)+70,TZ-150],tar:[mea(TZ)+150,glS(TZ)-30,TZ+550],fov:64,tod:.026,who:'fp',dust:.35,wind:.24,
-  txt:'爬上冰川边的碎石坡往下看。冰面上满是裂缝，深色的长条是冰川带下来的碎石，蓝色的细线是融水冲出的小溪。',ref:'参考：瑞士阿莱奇冰川'},
- Object.assign(rigPose([1.4,1.4,-18],Math.PI+.25,.04,22,.5),{k:'冰洞',fov:66,tod:.03,who:'cave',cave:1,dust:0,wind:.06,
-  txt:'钻进冰川肚子里。墙上像勺子挖过的凹坑是水流蚀出来的。越往里越蓝，光穿过的冰越厚，红光被吃掉得越多。',ref:'参考：冰岛瓦特纳冰川的冰洞'}),
- Object.assign(rigPose([mea(5400),glS(5400),5400],Math.PI-.22,-.13,3300,230),{k:'冰瀑',fov:58,tod:.036,who:'none',dust:.25,wind:.26,
-  txt:'冰川从陡坡上翻下来，被拉断成一级级冰塔，像一道冻住的瀑布。下面弧形的明暗条带，一明一暗大约就是一年。',ref:'参考：四川贡嘎山海螺沟大冰瀑布，高约 1080 米'}),
- {k:'冰原',pos:[SR.x-SUNA[0]*15,SR.y+1.75,SR.z-SUNA[1]*15],tar:[SR.x+SUNA[0]*800,SR.y+60,SR.z+SUNA[1]*800],fov:62,tod:.062,who:'sunrise',dust:.6,wind:.34,
-  txt:'到了冰川的源头。太阳从前面的山脊后升起，人走在逆光里只剩轮廓。往右划回头看，身后最高的雪峰正被照成金色，这就是日照金山。',ref:'参考：梅里雪山 · 贡嘎山'},
- {k:'回望',pos:[IF.x+200,IF.y+1400,IF.z+1200],tar:[mea(3600),300,3600],fov:70,tod:.08,who:'none',dust:.2,wind:.36,
-  txt:'回头看，冰从这里流到湖边要走上百年。一路上的湖、冰崖、冰洞和冰瀑，都是同一条冰川。',ref:'参考：瑞士阿莱奇冰川 · 梅里雪山明永冰川'}
+ {k:'冰湖',tod:.014,who:'fp',dust:.55,wind:.2,at:[-1,999.25],view:[30,10,1200],
+  txt:'天还没亮。你站在湖心一道碎石滩上，冰川化成的水积在这里，没有风，湖面像一面镜子。点一下水面，倒影会碎开又合上。往前走，碎石滩一直通到冰崖脚下。',ref:'参考：西藏然乌来古冰川 · 冰岛杰古沙龙冰河湖'},
+ {k:'冰崖',tod:.02,who:'fp',dust:.4,wind:.17,calve:1,at:[520,0],view:[520,60,1300],
+  txt:'站在冰崖脚下抬头看，七十多米高的冰墙压在头顶。冰川一路流到这里断开，大块的冰会崩下来砸进湖里，地面跟着震。崖上一道道细纹，是一年年的雪压成的冰层。',ref:'参考：阿根廷莫雷诺冰川'},
+ {k:'冰舌',tod:.026,who:'fp',dust:.35,wind:.24,at:[0,2300],view:[0,-60,2900],
+  txt:'之字形爬上冰川边的碎石山脊，整条冰舌铺在脚下。冰面上满是裂缝，深色的长条是冰川带下来的碎石，蓝色的细线是融水冲出的小溪。',ref:'参考：瑞士阿莱奇冰川'},
+ Object.assign(rigPose([1.4,1.4,-18],Math.PI+.25,.04,22,.5),{k:'冰洞',tod:.03,who:'cave',cave:1,dust:0,wind:.06,at:[-118,2700],view:[-400,0,2700],fov:66,
+  txt:'下到冰川边上，冰壁上有个洞口。钻进去，墙上像勺子挖过的凹坑是水流蚀出来的。越往里越蓝，光穿过的冰越厚，红光被吃掉得越多。',ref:'参考：冰岛瓦特纳冰川的冰洞'}),
+ {k:'冰瀑',tod:.036,who:'fp',dust:.25,wind:.26,at:[0,4150],view:[0,0,5300],
+  txt:'山脊到这里突然变陡，冰川从一千米高的陡坎上翻下来，被拉断成一级级冰塔，像一道冻住的瀑布。往上爬，每一步都在喘。',ref:'参考：四川贡嘎山海螺沟大冰瀑布，高约 1080 米'},
+ {k:'回望',tod:.05,who:'fp',dust:.2,wind:.34,at:[0,6170],view:[0,-700,2600],
+  txt:'爬上冰瀑顶，回头看。刚才走过的冰舌、冰崖和湖都在脚下很远的地方，冰从这里流到湖边要走上百年。',ref:'参考：瑞士阿莱奇冰川 · 梅里雪山明永冰川'},
+ {k:'冰原',tod:.062,who:'sunrise',dust:.6,wind:.36,at:null,view:null,
+  txt:'走上冰川的源头，四周只剩雪。太阳从前面的山脊后升起，同行的人走在逆光里。回头看，身后最高的雪峰正被照成金色，这就是日照金山。',ref:'参考：梅里雪山 · 贡嘎山'}
 ];
+const FPEND={x:SR.x-SUNA[0]*15,z:SR.z-SUNA[1]*15};
+const TR=buildTrail(FPEND);
+function nearestIdx(x,z,from,win){let b=-1,bd=1e18;const a=Math.max(0,from-win),e=Math.min(TR.length-1,from+win);for(let i=a;i<=e;i++){const d=(TR[i].x-x)**2+(TR[i].z-z)**2;if(d<bd){bd=d;b=i;}}return [b,Math.sqrt(bd)];}
+// anchor each station on the trail
+STOPS.forEach((st,i)=>{let x,z;
+  if(i===0){x=-1;z=999.25;}else if(i===1){x=520;z=shoalZ(520);}
+  else if(i===6){x=FPEND.x;z=FPEND.z;}else{z=st.at[1];x=crestX(z)+st.at[0];}
+  const [k]=nearestIdx(x,z,0,TR.length);st.idx=k;st.s=TR[k].s;
+  if(st.view){let v=st.view.slice();if(i>=2){v=[crestX(v[2])+(i===3?-400:(i===2?-900:(i===4?-900:-1300))),v[1],v[2]];v[1]=TR[k].y+(i===4?520:(i===5?-1050:(i===2?-180:-70)));}if(i===1){v=[TR[k].x+8,70,frontZ(TR[k].x)+8];}st.view=v;}
+  else st.view=[SR.x+SUNA[0]*800,SR.y+40,SR.z+SUNA[1]*800];
+});
 
 // ---- state ----
 const still='still' in hashOpt;
@@ -998,55 +1105,72 @@ function sunState(s){
 }
 function todLabel(s){const y=Math.sin(Math.PI*s)*.92-.06;if(y<-.005)return s<.5?'黎明':'入夜';if(y<.12)return s<.5?'日照金山':'夕照金山';if(y<.55)return s<.5?'上午':'下午';return '正午';}
 
-// ---- the walker on the gravel spit ----
-let faceS=-2.62,lookS=1;
-function walker(dt,near){
-  const dist=Math.hypot(PF.x-P0.x,PF.z-P0.z),dur=dist/1.05;
-  let k=Math.min(walkT/dur,1);
-  const x=P0.x+(PF.x-P0.x)*k,z=P0.z+(PF.z-P0.z)*k;
-  const ee2=((x-5)/9)**2+((z-1000)/2.3)**2;const wy=.55-.42*ee2;
-  const walking=k<1?ss(0,.08,k)*(1-ss(.92,1,k)):0;
-  const arr=ss(dur-.2,dur+1.6,walkT);
-  const wantFace=near===1?.13:-2.62,wantLook=near===1?-.6:.6;
-  faceS+=(wantFace-faceS)*Math.min(dt*1.4,1);lookS+=(wantLook-lookS)*Math.min(dt*1.2,1);
-  const look=ss(dur+.3,dur+2.2,walkT)*lookS;
-  return {x,y:wy,z,walking,look,phase:walkT*5.6,face:-Math.PI/2+(faceS+Math.PI/2)*arr};
-}
-
-// ---- camera along the route ----
-const ease=f=>f*f*f*(f*(f*6-15)+10);
-let fadeA=0,shakeT=0;
-function camera(){
-  const i=Math.min(Math.floor(u),STOPS.length-2),f=Math.min(Math.max(u-i,0),1);
-  const A=STOPS[i],B=STOPS[i+1];
-  let pos,tar,fov,cave;
-  if(A.cave||B.cave){
-    // into or out of the cave: a short white-out
-    const e=ease(f);
-    if(f<.5){const k=ss(0,.5,f);pos=mix(A.pos,mix(A.pos,A.tar,.25),k);tar=A.tar;fov=A.fov;cave=!!A.cave;}
-    else{const k=ss(1,.5,f);pos=mix(B.pos,mix(B.pos,B.tar,.25),k);tar=B.tar;fov=B.fov;cave=!!B.cave;}
-    fadeA=1-Math.abs(f-.5)*2;fadeA=ss(.35,1,fadeA);
+// ---- you: walking on your own feet ----
+const P={x:TR[0].x,z:TR[0].z,gy:TR[0].y,yaw:0,pitch:0,idx:0,off:0,dist:0,bob:0,stepAcc:0,speed:0,cave:false,caveD:0,lastLook:-9,lastInput:-9,auto:null};
+function faceTo(v,k){const dx=v[0]-P.x,dz=v[2]-P.z,dy=v[1]-(P.gy+1.62);const yaw=Math.atan2(dx,dz),pitch=Math.atan2(dy,Math.hypot(dx,dz));
+  if(k>=1){P.yaw=yaw;P.pitch=pitch;return;}let d=yaw-P.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));P.yaw+=d*k;P.pitch+=(pitch-P.pitch)*k;}
+function placeAt(i){const st=STOPS[i];const q=TR[st.idx];P.x=q.x;P.z=q.z;P.gy=q.y;P.idx=st.idx;P.off=0;P.cave=!!st.cave;P.caveD=0;faceTo(st.view,1);P.pitch=Math.max(-.7,Math.min(.75,P.pitch));}
+function tangent(i){const a=TR[Math.max(0,i-3)],b=TR[Math.min(TR.length-1,i+3)];const l=Math.hypot(b.x-a.x,b.z-a.z)||1;return [(b.x-a.x)/l,(b.z-a.z)/l];}
+function stationDist(i){let best=1e9;for(const st of STOPS)best=Math.min(best,Math.abs(TR[i].s-st.s));return best;}
+function trailSpeed(i){const d=stationDist(i);const sl=Math.abs((TR[Math.min(TR.length-1,i+4)].y-TR[Math.max(0,i-4)].y)/16);return (2.6+30*ss(20,420,d))/(1+1.6*sl);}
+function groundAt(x,z){const g=groundJ(x,z);if(g[0]<0){return frz>.55?[0.02,3]:[g[0],-1];}return g;}
+// u: where you are along the route, counted in stations (0..6, fractional)
+function uFromIdx(i){const s=TR[i].s;for(let k=0;k<STOPS.length-1;k++){const a=STOPS[k].s,b=STOPS[k+1].s;if(s<=b||k===STOPS.length-2)return k+Math.min(Math.max((s-a)/Math.max(b-a,1),0),1);}return 0;}
+let fadeA=0,shakeT=0,fadeGoal=null,fadeT=0;
+function walkStep(dt,fwd,str,turn){
+  if(P.cave){P.caveD=Math.max(0,Math.min(14,P.caveD+fwd*dt*1.6));if(fwd<-.3&&P.caveD<=0.01&&!fadeGoal)fadeGoal={leave:true};return;}
+  P.yaw-=turn*dt*1.1;
+  const cy=Math.sin(P.yaw),cz=Math.cos(P.yaw);
+  let vx=fwd*cy-str*cz,vz=fwd*cz+str*cy;const mag=Math.hypot(vx,vz);
+  if(P.auto!==null){const dir=Math.sign(P.auto-P.idx);if(dir===0||Math.abs(P.auto-P.idx)<2){P.auto=null;}else{const t=tangent(P.idx);vx=t[0]*dir;vz=t[1]*dir;}}
+  const m2=Math.hypot(vx,vz);
+  if(m2<.02){P.speed*=Math.exp(-dt*6);return;}
+  const alt=ss(200,1700,P.gy);
+  // on the path: follow it, and go faster on the long stretches between places worth stopping at
+  const tg=tangent(P.idx),alongN=(vx*tg[0]+vz*tg[1])/Math.max(m2,1e-3);
+  if((P.off<4&&Math.abs(str)<.6)||(P.off<10&&Math.abs(alongN)>.55&&Math.abs(str)<.3)){const t=tg;const along=vx*t[0]+vz*t[1];const dir=Math.sign(along)||1;
+    const sp=trailSpeed(P.idx)*(1-.35*alt)*Math.min(1,Math.abs(along)/Math.max(m2,1e-3)+.2)*Math.min(m2,1);
+    P.speed+=(sp-P.speed)*Math.min(dt*2.5,1);
+    const tp=f=>{const i0=Math.floor(f),fr=f-i0,A=TR[i0],B=TR[Math.min(i0+1,TR.length-1)];return [A.x+(B.x-A.x)*fr,A.z+(B.z-A.z)*fr];};
+    if(P.fi===undefined||Math.abs(P.fi-P.idx)>3)P.fi=P.idx;
+    const t0=tp(P.fi);const ox=(P.x-t0[0])*Math.exp(-dt*2.5),oz=(P.z-t0[1])*Math.exp(-dt*2.5);
+    P.fi=Math.min(Math.max(P.fi+P.speed*dt*dir/2,0),TR.length-1.001);
+    const t1=tp(P.fi);P.x=t1[0]+ox;P.z=t1[1]+oz;P.idx=Math.round(P.fi);P.off=Math.hypot(ox,oz);
+    // the heading eases along the path unless you looked around a moment ago
+    if(timeNow-P.lastLook>1.2){const tt=tangent(P.idx);const want=Math.atan2(tt[0]*dir,tt[1]*dir);let dd=want-P.yaw;dd=Math.atan2(Math.sin(dd),Math.cos(dd));P.yaw+=dd*Math.min(dt*1.6,1);P.pitch+=(-.06-P.pitch)*Math.min(dt*.8,1);}
+    P.dist+=P.speed*dt;
   }else{
-    const e=ease(f);
-    pos=mix(A.pos,B.pos,e);tar=mix(A.tar,B.tar,e);fov=A.fov+(B.fov-A.fov)*e;cave=false;fadeA=0;
-    const far=Math.hypot(B.pos[0]-A.pos[0],B.pos[2]-A.pos[2]);
-    const arc=Math.sin(Math.PI*e)*Math.min(far*.1,700);pos[1]+=arc;tar[1]+=arc*.6;
+    // off the path: walking pace, blocked by water and by slopes too steep to climb
+    const sp=2.6*(1-.3*alt)*Math.min(m2,1);P.speed+=(sp-P.speed)*Math.min(dt*3,1);
+    const nx=P.x+vx/m2*P.speed*dt,nz=P.z+vz/m2*P.speed*dt;const g0=groundAt(P.x,P.z),g1=groundAt(nx,nz);const run=Math.hypot(nx-P.x,nz-P.z)||1e-6;
+    let ok=g1[1]!==-1&&Math.abs(g1[0]-g0[0])/run<1.25;
+    for(let b=0;b<12&&ok;b++){const S=bS[b*4];if(S<=0)continue;const bx=bA[b*4],bz=bA[b*4+2],r=Math.hypot(bS[b*4],bS[b*4+2])*.9;if((nx-bx)**2+(nz-bz)**2<r*r)ok=false;}
+    if(ok){P.x=nx;P.z=nz;P.dist+=P.speed*dt;}else{P.speed*=.3;blocked(g1[1]===-1);const q=TR[P.idx];const dx=q.x-P.x,dz=q.z-P.z,l=Math.hypot(dx,dz);if(l>.3){P.x+=dx/l*Math.min(l,1.2*dt);P.z+=dz/l*Math.min(l,1.2*dt);}}
+    const [k,d]=nearestIdx(P.x,P.z,P.idx,40);P.idx=k;P.off=d;P.fi=undefined;
   }
-  // at the lake you are the walker: eyes on the spit, a small step bob
-  if(i===0&&f<.35&&lastW){const k=1-ss(0,.35,f);const eye=[lastW.x,lastW.y+1.62+Math.sin(lastW.phase*2)*.025*lastW.walking,lastW.z];
-    const wd=[-1,-.12,.25],fin=[30-PF.x,10-eye[1],1200-PF.z];const fl=Math.hypot(...fin);const look=lastW.look;
-    const dd=[wd[0]*(1-look)+fin[0]/fl*look,wd[1]*(1-look)+fin[1]/fl*look-.18*look,wd[2]*(1-look)+fin[2]/fl*look];
-    pos=mix(pos,eye,k);tar=mix(tar,[eye[0]+dd[0]*50,eye[1]+dd[1]*50,eye[2]+dd[2]*50],k);}
-  if(shakeT>0){const a=Math.exp(-(timeNow-shakeT)*1.6)*.35;if(a>.002){pos=[pos[0]+Math.sin(timeNow*37)*a,pos[1]+Math.sin(timeNow*29+1)*a*.7,pos[2]+Math.sin(timeNow*41+2)*a*.5];}}
-  // look around: turn the head
-  let d=[tar[0]-pos[0],tar[1]-pos[1],tar[2]-pos[2]];
-  const cy=Math.cos(user.yaw),sy=Math.sin(user.yaw);d=[d[0]*cy+d[2]*sy,d[1],-d[0]*sy+d[2]*cy];
-  const hl=Math.hypot(d[0],d[2]);d[1]+=Math.tan(user.pitch)*hl;
-  // breathing, hand-held
-  if(!still){const a=cave?.02:(Math.round(u)===4||Math.round(u)===6?0:.03);pos=[pos[0]+Math.sin(timeNow*.5)*a,pos[1]+Math.sin(timeNow*.31+1.)*a*1.2,pos[2]+Math.cos(timeNow*.43)*a];}
-  tar=[pos[0]+d[0],pos[1]+d[1],pos[2]+d[2]];
-  return {pos,tar,fov:Math.max(30,Math.min(85,fov*user.zoom))*Math.PI/180,cave};
 }
+let blockMsgT=-9;function blocked(water){if(timeNow-blockMsgT<4)return;blockMsgT=timeNow;flash(water?'湖面没冻，走不过去。可以在「调节」里把冻结拉满':'太陡了，绕一下');}
+function flash(t){const el=document.getElementById('flash');el.textContent=t;el.style.opacity=1;clearTimeout(flash.h);flash.h=setTimeout(()=>el.style.opacity=0,2600);}
+function camera(){
+  if(P.cave){const st=STOPS[3];const d=[st.tar[0]-st.pos[0],st.tar[1]-st.pos[1],st.tar[2]-st.pos[2]];const l=Math.hypot(...d);
+    const pos=[st.pos[0]+d[0]/l*P.caveD,st.pos[1]+Math.sin(timeNow*.7)*.02,st.pos[2]+d[2]/l*P.caveD];
+    const yaw=Math.atan2(d[0],d[2])+user.yaw,pitch=Math.atan2(d[1],Math.hypot(d[0],d[2]))+user.pitch;
+    return {pos,tar:[pos[0]+Math.sin(yaw)*Math.cos(pitch),pos[1]+Math.sin(pitch),pos[2]+Math.cos(yaw)*Math.cos(pitch)],fov:(st.fov||66)*user.zoom*Math.PI/180,cave:true};}
+  const g=groundAt(P.x,P.z);const gy=Math.max(g[0],0.02);P.gy+=(gy-P.gy)*Math.min(.25+P.speed*.05,1);
+  const amp=Math.min(P.speed,3)*.016;const bob=Math.sin(P.dist*2.2)*amp;const sway=Math.cos(P.dist*1.1)*amp*.6;
+  let pos=[P.x+Math.cos(P.yaw)*sway,P.gy+1.62+bob,P.z-Math.sin(P.yaw)*sway];
+  if(!still){const a=.025;pos=[pos[0]+Math.sin(timeNow*.5)*a,pos[1]+Math.sin(timeNow*.31+1.)*a*1.2,pos[2]+Math.cos(timeNow*.43)*a];}
+  if(shakeT>0){const a=Math.exp(-(timeNow-shakeT)*1.6)*.35*shakeK;if(a>.002){pos=[pos[0]+Math.sin(timeNow*37)*a,pos[1]+Math.sin(timeNow*29+1)*a*.7,pos[2]+Math.sin(timeNow*41+2)*a*.5];}}
+  const yaw=P.yaw,pitch=Math.max(-1.2,Math.min(1.25,P.pitch));
+  const tar=[pos[0]+Math.sin(yaw)*Math.cos(pitch),pos[1]+Math.sin(pitch),pos[2]+Math.cos(yaw)*Math.cos(pitch)];
+  const fov=(P.gy>800?64:(P.idx<STOPS[2].idx?70:66))*user.zoom;
+  return {pos,tar,fov:Math.max(30,Math.min(85,fov))*Math.PI/180,cave:false};
+}
+let shakeK=1;
+placeAt(Math.min(STOPS.length-1,Math.round(u)));
+if(hashOpt.px!==undefined){P.x=+hashOpt.px;P.z=+hashOpt.pz;const [k,d]=nearestIdx(P.x,P.z,0,TR.length);P.idx=k;P.off=d;P.cave=false;P.gy=Math.max(groundJ(P.x,P.z)[0],.02);}
+if(hashOpt.yaw!==undefined&&!P.cave)P.yaw=+hashOpt.yaw;if(hashOpt.pitch!==undefined&&!P.cave)P.pitch=+hashOpt.pitch;
+if(P.cave){user.yaw=0;user.pitch=0;}
 function rayDir(cam,px,py){
   const W=cv.clientWidth,H=cv.clientHeight;
   const uu0=(px-.5*W)/H,v=(.5*H-py)/H;
@@ -1058,7 +1182,7 @@ function rayDir(cam,px,py){
 // ---- UI ----
 const dotsEl=document.getElementById('dots');
 const fillEl=document.createElement('div');fillEl.className='fill';dotsEl.appendChild(fillEl);
-STOPS.forEach((s,i)=>{const b=document.createElement('button');b.innerHTML='<i></i>';b.appendChild(document.createTextNode(s.k));b.onclick=()=>{uGoal=i;hideHint();};dotsEl.appendChild(b);});
+STOPS.forEach((s,i)=>{const b=document.createElement('button');b.innerHTML='<i></i>';b.appendChild(document.createTextNode(s.k));b.onclick=()=>goStation(i);dotsEl.appendChild(b);});
 const todEl=document.getElementById('tod'),frzEl=document.getElementById('frz');
 todEl.value=tod*1000;frzEl.value=frz*1000;
 todEl.oninput=()=>{tod=todEl.value/1000;todManual=true;};
@@ -1068,35 +1192,52 @@ document.getElementById('adj').onclick=()=>document.getElementById('panel').clas
 const cap=document.getElementById('cap');let capShown=-1;
 function showCap(i){if(i===capShown)return;capShown=i;if(i<0){cap.classList.remove('on');return;}
   const s=STOPS[i];cap.classList.remove('on');setTimeout(()=>{if(capShown!==i)return;document.getElementById('capt').textContent=s.k;document.getElementById('capp').textContent=s.txt;document.getElementById('capr').textContent=s.ref;cap.classList.add('on');},350);}
+let lastCam=null;const signsEl=document.getElementById('signs');
+const signEls=STOPS.map((st,i)=>{const b=document.createElement('button');b.className='sign';b.onclick=()=>{hideHint();
+  if(i===3&&Math.abs(TR[P.idx].s-st.s)<40&&!P.cave){fadeGoal={enter:true};fadeT=0;return;}P.auto=st.idx;};signsEl.appendChild(b);return b;});
+function updateSigns(){const cam=lastCam;if(!cam){return;}const W=cv.clientWidth,H=cv.clientHeight;
+  const sub=(a,b)=>a.map((x,i)=>x-b[i]),nrm=a=>{const l=Math.hypot(...a);return a.map(x=>x/l);},cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dt3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const ww=nrm(sub(cam.tar,cam.pos)),uu=nrm(cr(ww,[0,1,0])),vv=cr(uu,ww),f=.5/Math.tan(cam.fov/2);
+  STOPS.forEach((st,i)=>{const el=signEls[i];const q=TR[st.idx];const ds=Math.abs(TR[P.idx].s-st.s);
+    if(P.cave||ds<14||ds>1600){el.style.display='none';return;}
+    const d=sub([q.x,q.y+2.6,q.z],cam.pos);const z=dt3(d,ww);if(z<1){el.style.display='none';return;}
+    const px=.5*W+H*f*dt3(d,uu)/z,py=.5*H-H*f*dt3(d,vv)/z;if(px<-40||px>W+40||py<20||py>H-60){el.style.display='none';return;}
+    const m=Math.hypot(d[0],d[2]);el.style.display='block';el.style.transform=`translate(${px.toFixed(0)}px,${py.toFixed(0)}px) translate(-50%,-100%)`;
+    el.textContent=(i===3&&ds<40?'冰洞 · 走进去':st.k+' · '+(m<1000?Math.round(m/10)*10+' 米':(m/1000).toFixed(1)+' 公里'));});}
 const hintEl=document.getElementById('hint');let hinted=false;
 function showHint(){hintEl.style.opacity=1;}function hideHint(){hintEl.style.opacity=0;hinted=true;}
 
-// pointer input: drag up to walk, sideways to look, pinch to zoom, tap the water
-const ptrs=new Map();let downAt=null,pinch0=null,axis=null;const vel={x:0};let lastMove=0,moving=0;
-cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);vel.x=0;uGoal=null;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptrs.size===1){downAt={x:e.clientX,y:e.clientY,t:performance.now(),moved:0};axis=null;}if(ptrs.size===2){const a=[...ptrs.values()];pinch0={d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),z:user.zoom};}});
-cv.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
-  if(ptrs.size===1&&downAt){downAt.moved+=Math.abs(dx)+Math.abs(dy);
-    if(!axis&&downAt.moved>6){axis=e.pointerType==='mouse'?'look':(Math.abs(e.clientY-downAt.y)>Math.abs(e.clientX-downAt.x)*.8?'walk':'look');hideHint();}
-    const nw=performance.now(),dtm=Math.max((nw-(p.t||nw-16))/1000,.008);p.t=nw;lastMove=nw;
-    if(axis==='walk'){const du=-dy*.0034;u=Math.max(0,Math.min(STOPS.length-1,u+du));uVel=uVel*.5+.5*du/dtm;}
-    else if(axis==='look'){user.yaw-=dx*.004;vel.x=vel.x*.5+.5*dx*.004/dtm;if(e.pointerType==='mouse')user.pitch=Math.max(-.6,Math.min(.6,user.pitch-dy*.003));}
-  }else if(ptrs.size===2&&pinch0){const a=[...ptrs.values()];const d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);user.zoom=Math.max(.5,Math.min(1.6,pinch0.z*pinch0.d/d));}});
-function up(e){if(ptrs.size===1&&performance.now()-lastMove>90){vel.x=0;if(axis==='walk')uVel*=.3;}ptrs.delete(e.pointerId);if(ptrs.size<2)pinch0=null;if(ptrs.size===0&&downAt){if(downAt.moved<8&&performance.now()-downAt.t<450)tap(e.clientX,e.clientY);downAt=null;}}
+// input: on a touch screen the left thumb walks (a joystick appears where you touch it), the rest of the screen looks around.
+// with a mouse: drag to look, wheel to walk; keys: W/S or arrows to walk, A/D to step sideways, left/right arrows to turn
+const ptrs=new Map();let pinch0=null;const joy={id:null,ox:0,oy:0,x:0,y:0};let lastMove=0,moving=0,wheelT=0;
+const joyEl=document.getElementById('joy'),knob=document.getElementById('knob');
+cv.addEventListener('pointerdown',e=>{try{cv.setPointerCapture(e.pointerId);}catch(_){}hideHint();P.auto=null;
+  const W=cv.clientWidth,H=cv.clientHeight;
+  if(e.pointerType!=='mouse'&&joy.id===null&&e.clientX<W*.45&&e.clientY>H*.3){joy.id=e.pointerId;joy.ox=e.clientX;joy.oy=e.clientY;joy.x=0;joy.y=0;
+    joyEl.style.left=(e.clientX-60)+'px';joyEl.style.top=(e.clientY-60)+'px';joyEl.classList.add('on');knob.style.transform='translate(0px,0px)';return;}
+  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY,t0:performance.now(),moved:0});
+  if(ptrs.size===2){const a=[...ptrs.values()];pinch0={d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),z:user.zoom};}});
+cv.addEventListener('pointermove',e=>{
+  if(e.pointerId===joy.id){let dx=e.clientX-joy.ox,dy=e.clientY-joy.oy;const l=Math.hypot(dx,dy);if(l>55){dx*=55/l;dy*=55/l;}joy.x=dx/55;joy.y=dy/55;knob.style.transform=`translate(${dx}px,${dy}px)`;return;}
+  const p=ptrs.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;p.moved+=Math.abs(dx)+Math.abs(dy);
+  if(ptrs.size===1){if(p.moved<5)return;
+    if(P.cave){user.yaw-=dx*.004;user.pitch=Math.max(-.6,Math.min(.6,user.pitch-dy*.003));}
+    else{P.yaw-=dx*.0042;P.pitch=Math.max(-1.1,Math.min(1.2,P.pitch-dy*.0034));}
+    P.lastLook=timeNow;lastMove=performance.now();}
+  else if(ptrs.size===2&&pinch0){const a=[...ptrs.values()];const d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);user.zoom=Math.max(.5,Math.min(1.6,pinch0.z*pinch0.d/d));}});
+function up(e){if(e.pointerId===joy.id){joy.id=null;joy.x=0;joy.y=0;joyEl.classList.remove('on');return;}
+  const p=ptrs.get(e.pointerId);ptrs.delete(e.pointerId);if(ptrs.size<2)pinch0=null;
+  if(p&&ptrs.size===0&&p.moved<8&&performance.now()-p.t0<450)tap(e.clientX,e.clientY);}
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
-function stepStop(d){const base=uGoal!==null?uGoal:Math.round(u);uGoal=Math.max(0,Math.min(STOPS.length-1,base+d));hideHint();}
-let lastWheel=0;
-cv.addEventListener('wheel',e=>{e.preventDefault();const dl=-e.deltaY;if(!dl)return;
-  // a mouse wheel clicks in big notches: one notch = one stop. A trackpad scrolls smoothly: walk continuously.
-  if(e.deltaMode!==0||Math.abs(e.deltaY)>=50){const nw=performance.now();if(nw-lastWheel>450){stepStop(dl>0?1:-1);lastWheel=nw;}return;}
-  uGoal=null;hideHint();u=Math.max(0,Math.min(STOPS.length-1,u+dl*.0016));uVel=dl*.004;},{passive:false});
+cv.addEventListener('wheel',e=>{e.preventDefault();hideHint();P.auto=null;const dl=-e.deltaY;if(!dl)return;
+  const big=e.deltaMode!==0||Math.abs(e.deltaY)>=50;wheelT=Math.max(-2.5,Math.min(2.5,wheelT+(big?Math.sign(dl)*.5:dl*.006)));},{passive:false});
 const keys={};
-addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=1;
-  if(e.repeat)return;
-  if(k==='arrowup'||k==='w'){stepStop(1);e.preventDefault();}
-  else if(k==='arrowdown'||k==='s'){stepStop(-1);e.preventDefault();}});
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=1;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();hideHint();P.auto=null;});
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0;});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=0;});
+function goStation(i){if(fadeGoal)return;fadeGoal={to:i};fadeT=0;hideHint();}
 let lastTap=0;
-function tap(px,py){const nw=performance.now();if(nw-lastTap<320){user={yaw:0,pitch:0,zoom:1};lastTap=0;return;}lastTap=nw;plip();const cam=camera();const rd=rayDir(cam,px,py);if(rd[1]>=0)return;const t=-cam.pos[1]/rd[1];if(t>400)return;addRip(cam.pos[0]+rd[0]*t,cam.pos[2]+rd[2]*t,1);}
+function tap(px,py){const nw=performance.now();if(nw-lastTap<320){user={yaw:0,pitch:0,zoom:1};lastTap=0;return;}lastTap=nw;plip();const cam=lastCam||camera();const rd=rayDir(cam,px,py);if(rd[1]>=0)return;const t=-cam.pos[1]/rd[1];if(t>400)return;addRip(cam.pos[0]+rd[0]*t,cam.pos[2]+rd[2]*t,1);}
 function addRip(x,z,a){rips.set([x,z,timeNow,a],ripI*4);ripI=(ripI+1)%6;}
 for(let i=0;i<6;i++)rips.set([0,0,-100,0],i*4);
 setTimeout(()=>{if(!hinted&&!still)showHint();},7000);
@@ -1146,37 +1287,45 @@ function frame(now){
   if(firstDone&&!still){
     acc+=dt;frames++;
     if(acc>1.){const fps=frames/acc;slowNow=fps<29;if(fps<25&&scale>.3)scale=Math.max(.3,scale*.88);else if(fps>36&&scale<1)scale=Math.min(1,scale*1.07);acc=0;frames=0;}
-    walkT+=dt;
-    // walking along the route: momentum, then settle at the nearest place
-    if(ptrs.size===0||axis!=='walk'){
-      if(uGoal!==null){const d=uGoal-u;uVel+=(d*7-uVel*4.2)*dt;if(Math.abs(d)<.002&&Math.abs(uVel)<.01){u=uGoal;uVel=0;uGoal=null;}}
-      else{uVel*=Math.exp(-dt*2.2);const tgt=Math.round(u+uVel*.35);const d=Math.max(0,Math.min(STOPS.length-1,tgt))-u;if(Math.abs(uVel)<.6)uVel+=(d*5-uVel*1.8)*dt;}
-      u=Math.max(0,Math.min(STOPS.length-1,u+uVel*dt));
-    }
-    if(ptrs.size===0&&Math.abs(vel.x)>.002){user.yaw-=vel.x*dt;vel.x*=Math.exp(-dt*4.5);}
-    if(keys.a||keys.arrowleft)user.yaw+=dt*.9;if(keys.d||keys.arrowright)user.yaw-=dt*.9;
-    if(Math.abs(uVel)>.05)user.yaw*=Math.exp(-dt*1.2);
-    const mv=ptrs.size>0||Math.abs(uVel)>.05||Math.abs(vel.x)>.05;moving=mv?.25:Math.max(0,moving-dt);
-    if(!todManual){const i=Math.min(Math.floor(u),STOPS.length-2),f=u-i;const want=STOPS[i].tod+(STOPS[i+1].tod-STOPS[i].tod)*ease(Math.min(Math.max(f,0),1));tod+=(want-tod)*Math.min(dt*1.5,1);todEl.value=tod*1000;}
+    let fwd=0,str=0,turn=0;
+    if(keys.w||keys.arrowup)fwd+=1;if(keys.s||keys.arrowdown)fwd-=1;if(keys.a)str-=1;if(keys.d)str+=1;if(keys.arrowleft)turn-=1;if(keys.arrowright)turn+=1;
+    if(joy.id!==null){fwd+=-joy.y;str+=joy.x*.8;if(Math.abs(joy.x)>.25&&Math.abs(joy.y)<.5&&P.off<4)turn+=joy.x*.9,str-=joy.x*.8;}
+    if(wheelT>0){fwd+=1;wheelT=Math.max(0,wheelT-dt);}else if(wheelT<0){fwd-=1;wheelT=Math.min(0,wheelT+dt);}
+    fwd=Math.max(-1,Math.min(1,fwd));str=Math.max(-1,Math.min(1,str));
+    if(Math.abs(fwd)+Math.abs(str)+Math.abs(turn)>.05)P.lastInput=timeNow;
+    if(!fadeGoal)walkStep(dt,fwd,str,turn);window.__lastIn=[+fwd.toFixed(2),+str.toFixed(2),turn,+dt.toFixed(3),!!fadeGoal];
+    u=uFromIdx(P.idx);
+    const ni=Math.round(u),stN=STOPS[ni];
+    // stand still at a place worth stopping and the head slowly lifts to the view
+    if(!P.cave&&timeNow-P.lastInput>2.5&&timeNow-P.lastLook>4&&Math.abs(TR[P.idx].s-stN.s)<45&&P.auto===null)faceTo(stN.view,Math.min(dt*.3,1));
+    // walk into the ice wall at the cave mouth and you are inside
+    if(!P.cave&&!fadeGoal&&ni===3&&Math.abs(TR[P.idx].s-STOPS[3].s)<10&&fwd>.4){const dx=STOPS[3].view[0]-P.x,dz=STOPS[3].view[2]-P.z,l=Math.hypot(dx,dz);if((Math.sin(P.yaw)*dx+Math.cos(P.yaw)*dz)/l>.6){fadeGoal={enter:true};fadeT=0;}}
+    if(fadeGoal){fadeT+=dt*2.2;if(fadeT>=1&&!fadeGoal.done){fadeGoal.done=true;
+        if(fadeGoal.to!==undefined){placeAt(fadeGoal.to);P.auto=null;user.yaw=0;user.pitch=0;}
+        else if(fadeGoal.enter){P.cave=true;P.caveD=0;user.yaw=0;user.pitch=0;}
+        else if(fadeGoal.leave){placeAt(3);P.cave=false;P.yaw+=Math.PI;P.pitch=-.05;}}
+      if(fadeT>=2){fadeGoal=null;fadeT=0;}}
+    fadeA=fadeGoal?(fadeT<1?ss(0,1,fadeT):ss(0,1,2-fadeT)):0;
+    moving=(P.speed>.3||ptrs.size>0||joy.id!==null)?.25:Math.max(0,moving-dt);
+    if(!todManual){const ii=Math.min(Math.floor(u),STOPS.length-2),f=u-ii;const want=STOPS[ii].tod+(STOPS[ii+1].tod-STOPS[ii].tod)*Math.min(Math.max(f,0),1);tod+=(want-tod)*Math.min(dt*1.5,1);todEl.value=tod*1000;}
     stepCalve(dt);
-    const near=Math.round(u);
-    if(near!==lastNear){if(near===1||near===0)walkT=near===1?0:walkT;lastNear=near;}
-    if(near===1&&Math.abs(u-1)<.08&&Math.abs(uVel)<.05){calveWait+=dt;if(!calve&&calveWait>7){startCalve();calveWait=-20;}}
+    if(ni===1&&Math.abs(TR[P.idx].s-STOPS[1].s)<160&&!P.cave){calveWait+=dt*(P.speed<.5?1:.4);if(!calve&&calveWait>9){startCalve();calveWait=-28;}}
   }
   resize();
   const near=Math.round(u),stop=STOPS[near];
-  showCap(Math.abs(u-near)<.18?near:-1);
+  showCap(P.cave?3:(Math.abs(TR[P.idx].s-stop.s)<40?near:-1));
+  updateSigns();
   [...dotsEl.querySelectorAll('button')].forEach((b,i)=>b.classList.toggle('on',i===near));
   fillEl.style.width=`calc(${u/(STOPS.length-1)*100}% - ${28*u/(STOPS.length-1)}px)`;
   const S=sunState(tod);
   document.getElementById('todl').textContent=todLabel(tod);
   document.getElementById('frzl').textContent=frz<.05?'融水':(frz<.5?'岸边结冰':(frz<.9?'大半封冻':'封冻'));
-  const cam=camera();curMode=cam.cave?4:0;
+  const cam=camera();lastCam=cam;curMode=cam.cave?4:0;
   fadeEl.style.transition='none';fadeEl.style.opacity=fadeA;
   gl.useProgram(pr);gl.bindFramebuffer(gl.FRAMEBUFFER,rt.fb);gl.viewport(0,0,rt.w,rt.h);
   gl.uniform2f(U.uRes,rt.w,rt.h);gl.uniform1f(U.uTime,timeNow);gl.uniform1i(U.uMode,curMode);
   gl.uniform3fv(U.uCam,cam.pos);gl.uniform3fv(U.uTar,cam.tar);gl.uniform1f(U.uFov,cam.fov);
-  gl.uniform3fv(U.uSun,S.d);gl.uniform3fv(U.uSunC,S.sc);gl.uniform3fv(U.uSkyZ,S.zen);gl.uniform3fv(U.uSkyH,S.hor);gl.uniform1f(U.uGold,curMode===4?0:S.gold);gl.uniform1f(U.uGateS,-2600*Math.max(0,1-Math.abs(u-5)));
+  gl.uniform3fv(U.uSun,S.d);gl.uniform3fv(U.uSunC,S.sc);gl.uniform3fv(U.uSkyZ,S.zen);gl.uniform3fv(U.uSkyH,S.hor);gl.uniform1f(U.uGold,curMode===4?0:S.gold);gl.uniform1f(U.uGateS,-2600*Math.max(0,1-Math.abs(u-6)));
   gl.uniform1f(U.uFreeze,frz);
   const day=ss(.0,.4,S.y);
   gl.uniform1f(U.uDust,curMode===4?0:stop.dust*(1-.6*day)+.35*frz);
@@ -1185,17 +1334,13 @@ function frame(now){
   audioTick(dt,S);gl.uniform1f(U.uExp,curMode===4?1.:S.ex);
   // who stands where
   let breathOn=true,showP=1;
-  const w=walker(dt,near);lastW=w;
+  const nearEnd=TR.length-1-P.idx<450;
   if(curMode===4){breathOn=false;gl.uniform4f(U.uPer,caveP.x,caveP.y,caveP.z,-Math.PI/2);gl.uniform4f(U.uPose,0,0,1,Math.sin(timeNow*1.6));}
-  else if(stop.who==='fpwalk'){const dx=cam.tar[0]-cam.pos[0],dz=cam.tar[2]-cam.pos[2],l=Math.hypot(dx,dz),fx=dx/l,fz=dz/l;
-    gl.uniform4f(U.uPer,cam.pos[0]-fx*.13,cam.pos[1]-1.72,cam.pos[2]-fz*.13,Math.atan2(fx,fz));gl.uniform4f(U.uPose,0,0,0,0);showP=0;}
-  else if(stop.who==='fp'){const dx=cam.tar[0]-cam.pos[0],dz=cam.tar[2]-cam.pos[2],l=Math.hypot(dx,dz),fx=dx/l,fz=dz/l;
-    gl.uniform4f(U.uPer,cam.pos[0]-fx*.13,cam.pos[1]-1.72,cam.pos[2]-fz*.13,Math.atan2(fx,fz));gl.uniform4f(U.uPose,0,0,0,0);showP=0;}
-  else if(stop.who==='none'){showP=0;breathOn=false;gl.uniform4f(U.uPer,0,-500,0,0);}
-  else if(stop.who==='sunrise'){breathOn=false;const k=((timeNow*.55)%14);const x=SR.x+SUNA[0]*(k-5),z=SR.z+SUNA[1]*(k-5);
+  else if(nearEnd){breathOn=false;const k=((timeNow*.55)%14);const x=SR.x+SUNA[0]*(k-5),z=SR.z+SUNA[1]*(k-5);
     gl.uniform4f(U.uPer,x,iceGround(x,z),z,Math.atan2(SUNA[0],SUNA[1]));gl.uniform4f(U.uPose,timeNow*4.2,.85,-.15,Math.sin(timeNow*1.6));}
-  else{breathOn=false;gl.uniform4f(U.uPer,w.x,w.y,w.z,w.face);gl.uniform4f(U.uPose,w.phase,w.walking,w.look,Math.sin(timeNow*1.6));}
-  gl.uniform1f(U.uShowP,showP);gl.uniform3f(U.uTrail,SR.x-SUNA[0]*18,SR.z-SUNA[1]*18,stop.who==='sunrise'?1:0);
+  else{const dx=cam.tar[0]-cam.pos[0],dz=cam.tar[2]-cam.pos[2],l=Math.hypot(dx,dz)||1,fx=dx/l,fz=dz/l;
+    gl.uniform4f(U.uPer,cam.pos[0]-fx*.13,cam.pos[1]-1.72,cam.pos[2]-fz*.13,Math.atan2(fx,fz));gl.uniform4f(U.uPose,0,0,Math.max(-1,Math.min(1,-P.pitch)),0);showP=0;}
+  gl.uniform1f(U.uShowP,showP);gl.uniform3f(U.uTrail,SR.x-SUNA[0]*18,SR.z-SUNA[1]*18,nearEnd?1:0);
   gl.uniform1f(U.uBreath,!breathOn?.9:hashOpt.br!==undefined?+hashOpt.br:(timeNow/3.4)%1);
   gl.uniform4fv(U.uRip,rips);
   gl.drawArrays(gl.TRIANGLES,0,3);
@@ -1209,7 +1354,8 @@ function frame(now){
 document.addEventListener('visibilitychange',()=>{lastDraw=performance.now();});
 if(hashOpt.rip){const [x,z,a]=hashOpt.rip.split(',').map(Number);rips.set([x,z,-1.5,a||1],0);}
 if(hashOpt.spl){const [x,z,a]=hashOpt.spl.split(',').map(Number);splashAt={x,z,t:-a};}
-window.__state=()=>({u:+u.toFixed(2),yaw:+user.yaw.toFixed(2),pitch:+user.pitch.toFixed(2),scale:+scale.toFixed(2)});
+window.__joy=()=>joy;window.__walk=(f,s2,t)=>{walkStep(.1,f,s2,t);return [P.x,P.z,P.speed,P.off,P.idx,P.fi];};
+window.__state=()=>({u:+u.toFixed(2),x:P.x,z:P.z,gy:P.gy,yaw:P.yaw,pitch:P.pitch,idx:P.idx,off:P.off,cave:P.cave,speed:P.speed,scale:+scale.toFixed(2),cam:lastCam,tr:TR.length});
 requestAnimationFrame(frame);
 })();
 </script>
