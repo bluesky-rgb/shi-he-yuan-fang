@@ -663,19 +663,21 @@ float waterH(vec2 p,float t){
   // walker's feet make faint rings at the edge
   return h;
 }
-float freezeM(vec2 p){
-  if(uFreeze<=0.)return 0.;
+// how thick the lake ice is: it grows out from every shore, the spit and the shoal; <0 is open water
+float freezeF(vec2 p){
+  if(uFreeze<=0.)return -1.;
   float c=mea(p.y);
   float s=min(p.y-30.,glW(p.y)*.86-abs(p.x-c));
   s=min(s,length((p-vec2(5.,1000.))*vec2(1.,3.))-10.);
   s=min(s,ZF-p.y);
-  float f=uFreeze*1.2-max(s,0.)/850.-(n2(p*.012)-.5)*.22-(n2(p*.09)-.5)*.05;
-  return smoothstep(0.,.015,f);
+  if(p.x>4.&&p.x<1400.)s=min(s,abs(p.y-(1000.+140.*smoothstep(0.,420.,p.x)))-5.);
+  return uFreeze*1.25-max(s,0.)/900.-(n2(p*.006)-.5)*.3-(n2(p*.05)-.5)*.06-(n2(p*.4)-.5)*.015;
 }
+float freezeM(vec2 p){return smoothstep(0.,.012,freezeF(p));}
 vec3 traceRefl(vec3 ro,vec3 rd,bool cave);
 vec3 shadeCaveRefl(vec3 ro,vec3 rd);
 vec3 shadeWater(vec3 p,vec3 rd,float t){
-  float frz=freezeM(p.xz);
+  float ffz=freezeF(p.xz);float frz=smoothstep(0.,.012,ffz);float tk=smoothstep(0.,.4,ffz);
   vec3 n=vec3(0.,1.,0.);
   if(frz<1.){
     float e=.04+t*.0015;
@@ -684,7 +686,7 @@ vec3 shadeWater(vec3 p,vec3 rd,float t){
     vec3 nw=normalize(vec3(h0-hx,e,h0-hz));
     n=normalize(mix(nw,n,frz));
   }
-  if(frz>0.)n=normalize(n+vec3(n2(p.xz*.3)-.5,0.,n2(p.xz*.3+9.)-.5)*.012*frz);
+  if(frz>0.)n=normalize(n+vec3(n2(p.xz*.3)-.5,0.,n2(p.xz*.3+9.)-.5)*(.008+.025*tk)*frz);
   vec3 rr=reflect(rd,n);rr.y=max(rr.y,.002);
   vec3 refl=traceRefl(p+vec3(0.,.01,0.),rr,false);
   float ci=max(dot(-rd,n),0.);
@@ -720,22 +722,36 @@ vec3 shadeWater(vec3 p,vec3 rd,float t){
   br=max(br,smoothstep(.75,.8,n2(p.xz*.05)+.3*zone)*zone*.85);
   br=clamp(br,0.,1.)*(1.-frz);
   if(br>0.)col=mix(col,lit(vec3(.8,.88,.93),vec3(0.,1.,0.),rd,p,1.,1.,.3),br);
-  // frozen lake surface: black ice, cracks, trapped bubbles, frost
+  // lake ice: new ice is black and clear (the dark water shows through and it still mirrors the sky);
+  // older ice turns grey and milky, with bubbles frozen in, long irregular cracks and frost on top
   if(frz>0.){
-    vec3 ic=col*vec3(.85,.92,.96)+deep*.2;
-    float fade=1.-smoothstep(40.,160.,t);
-    vec2 v1=vor(p.xz*.3);float ck=(1.-smoothstep(0.,.01+t*.0007,v1.y-v1.x))*(.45+.55*n2(p.xz*1.3));
-    vec2 v2=vor(p.xz*.12+5.);ck=max(ck,1.-smoothstep(0.,.005+t*.0003,v2.y-v2.x));
-    ic=mix(ic,vec3(.75,.85,.9)*(amb+uSunC*.4),ck*.3*fade);
+    float fade=1.-smoothstep(40.,180.,t);
+    vec3 dark=deep*1.2+vec3(.006,.014,.02)*(amb+uSunC*.2);
+    vec3 milky=vec3(.12,.24,.28)*(amb*1.2+uSunC*max(uSun.y,0.)*.4);
+    vec3 ic=mix(dark,milky,tk*.7);
+    // cracks: long straight-ish fracture lines in a few directions that stop and start, as on real lake ice
+    float ck=0.;
+    for(int k=0;k<3;k++){float fk=float(k);float an=fk*2.1+.4;vec2 dd=vec2(cos(an),sin(an));
+      vec2 qq=p.xz+vec2(n2(p.xz*.03+fk),n2(p.xz*.03+fk+5.))*12.;
+      float uu=dot(qq,dd)*.045+n2(qq*.02)*.8;float l=abs(fract(uu)-.5)/.045;
+      float seg=step(.42,n2(vec2(dot(qq,vec2(-dd.y,dd.x))*.025,floor(uu)*3.1+fk*7.)));
+      ck=max(ck,(1.-smoothstep(0.,.04+t*.0012,l))*seg);
+      float u2=dot(qq,dd)*.33+n2(qq*.15)*.6;float l2=abs(fract(u2)-.5)/.33;
+      float seg2=step(.6,n2(vec2(dot(qq,vec2(-dd.y,dd.x))*.2,floor(u2)*1.7+fk)));
+      ck=max(ck,(1.-smoothstep(0.,.012+t*.001,l2))*seg2*.7*(1.-smoothstep(10.,35.,t)));}
+    ck*=fade*(.45+.55*tk);
+    ic=mix(ic,vec3(.75,.85,.9)*(amb+uSunC*.5),ck*.6);
     vec2 cb=p.xz*3.;vec2 ce=floor(cb);vec2 hv=h22(ce);
-    float bub=smoothstep(.09,.05,length(fract(cb)-hv*.7-.15))*step(.6,h12(ce+7.))*fade;
+    float bub=smoothstep(.09,.05,length(fract(cb)-hv*.7-.15))*step(.75-.2*tk,h12(ce+7.))*fade;
     vec2 cb2=p.xz*1.1;vec2 ce2=floor(cb2);
-    bub+=smoothstep(.07,.035,length(fract(cb2)-h22(ce2+3.)*.6-.2))*step(.75,h12(ce2))*fade;
-    ic=mix(ic,vec3(.85,.92,.96)*(amb+uSunC*.3),clamp(bub,0.,1.)*.7);
-    float fr=smoothstep(.55,.75,fbm(p.xz*.06,4)+.25*(uFreeze-.5));
-    ic=mix(ic,lit(vec3(.88,.92,.96),vec3(0.,1.,0.),rd,p,1.,1.,.1),fr*.55*smoothstep(.6,1.,uFreeze));
+    bub+=smoothstep(.07,.035,length((fract(cb2)-h22(ce2+3.)*.6-.2)*vec2(1.,2.5)))*step(.85-.15*tk,h12(ce2))*fade;
+    ic=mix(ic,vec3(.85,.92,.96)*(amb+uSunC*.3),clamp(bub,0.,1.)*(.35+.45*tk));
+    float fr=smoothstep(.62,.85,fbm(p.xz*.05,4)+.25*tk-.12)*tk;
+    ic=mix(ic,lit(vec3(.86,.9,.95),vec3(0.,1.,0.),rd,p,1.,1.,.1),fr*.75);
+    float edge=1.-smoothstep(.012,.06,ffz);
+    ic=mix(ic,vec3(.22,.27,.3)*(amb+uSunC*.3),edge*.45);
     if(t<40.){float cv=crackV(p.xz);ic=mix(ic,vec3(.82,.9,.94)*(amb+uSunC*.5),cv*.85);float fv=frostV(p);ic=mix(ic,vec3(.9,.94,.98)*(amb+uSunC*.6),fv);}
-    col=mix(col,ic,frz);
+    col=mix(col,ic,frz*(.45+.4*tk));
   }
   return col;
 }
@@ -1122,7 +1138,7 @@ const still='still' in hashOpt;
 let u=+(hashOpt.s||0),uVel=0,uGoal=null;
 let user={yaw:+(hashOpt.yaw||0),pitch:+(hashOpt.pitch||0),zoom:+(hashOpt.zoom||1)};
 let tod=hashOpt.t!==undefined?+hashOpt.t:STOPS[Math.round(u)].tod,todManual=hashOpt.t!==undefined;
-let frz=hashOpt.f!==undefined?+hashOpt.f:0;
+let frz=hashOpt.f!==undefined?+hashOpt.f:0,frzGoal=frz,frzReady=-1;
 let walkT=('nowalk' in hashOpt||still)?99:0;
 const rips=new Float32Array(24);let ripI=0;
 let slowNow=false;const isTouch=('ontouchstart' in window)||navigator.maxTouchPoints>0;let scale=hashOpt.q?+hashOpt.q:(isTouch?0.42:0.6),lastDraw=performance.now(),acc=0,frames=0;
@@ -1177,18 +1193,19 @@ const KNOW=[
 ];
 KNOW.forEach(q=>{const [x,z]=q.at();const [k]=nearestIdx(x,z,0,TR.length);q.idx=k;q.s=TR[k].s;});
 // ---- you: walking on your own feet ----
-const P={x:TR[0].x,z:TR[0].z,gy:TR[0].y,yaw:0,pitch:0,idx:0,off:0,dist:0,bob:0,stepAcc:0,speed:0,cave:false,caveD:0,lastLook:-9,lastInput:-9,auto:null};
+const P={fall:null,ice:0,iceMsg:-9,x:TR[0].x,z:TR[0].z,gy:TR[0].y,yaw:0,pitch:0,idx:0,off:0,dist:0,bob:0,stepAcc:0,speed:0,cave:false,caveD:0,lastLook:-9,lastInput:-9,auto:null};
 function faceTo(v,k){const dx=v[0]-P.x,dz=v[2]-P.z,dy=v[1]-(P.gy+1.62);const yaw=Math.atan2(dx,dz),pitch=Math.atan2(dy,Math.hypot(dx,dz));
   if(k>=1){P.yaw=yaw;P.pitch=pitch;return;}let d=yaw-P.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));P.yaw+=d*k;P.pitch+=(pitch-P.pitch)*k;}
 function placeAt(i){const st=STOPS[i];const q=TR[st.idx];P.x=q.x;P.z=q.z;P.gy=q.y;P.idx=st.idx;P.off=0;P.cave=!!st.cave;P.caveD=0;faceTo(st.view,1);P.pitch=Math.max(-.7,Math.min(.75,P.pitch));}
 function tangent(i){const a=TR[Math.max(0,i-3)],b=TR[Math.min(TR.length-1,i+3)];const l=Math.hypot(b.x-a.x,b.z-a.z)||1;return [(b.x-a.x)/l,(b.z-a.z)/l];}
 function stationDist(i){let best=1e9;for(const st of STOPS)best=Math.min(best,Math.abs(TR[i].s-st.s));return best;}
 function trailSpeed(i){const d=stationDist(i);const sl=Math.abs((TR[Math.min(TR.length-1,i+4)].y-TR[Math.max(0,i-4)].y)/16);return (2.6+30*ss(20,420,d))/(1+1.6*sl);}
-function groundAt(x,z){const g=groundJ(x,z);if(g[0]<0){return freezeJ(x,z)>.5?[0.02,3]:[g[0],-1];}return g;}
+function groundAt(x,z){const g=groundJ(x,z);if(g[0]<0){const f=freezeJ(x,z);return f>.012?[0.02,3,f]:[g[0],-1];}return g;}
 // u: where you are along the route, counted in stations (0..6, fractional)
 function uFromIdx(i){const s=TR[i].s;for(let k=0;k<STOPS.length-1;k++){const a=STOPS[k].s,b=STOPS[k+1].s;if(s<=b||k===STOPS.length-2)return k+Math.min(Math.max((s-a)/Math.max(b-a,1),0),1);}return 0;}
 let fadeA=0,shakeT=0,fadeGoal=null,fadeT=0;
 function walkStep(dt,fwd,str,turn){
+  if(P.fall)return;
   if(P.cave){P.caveD=Math.max(0,Math.min(14,P.caveD+fwd*dt*1.6));if(fwd<-.3&&P.caveD<=0.01&&!fadeGoal)fadeGoal={leave:true};return;}
   P.yaw-=turn*dt*1.1;
   const cy=Math.sin(P.yaw),cz=Math.cos(P.yaw);
@@ -1213,16 +1230,18 @@ function walkStep(dt,fwd,str,turn){
   }else{
     // off the path: walking pace, blocked by water and by slopes too steep to climb
     const sp=2.6*(1-.3*alt)*Math.min(m2,1);P.speed+=(sp-P.speed)*Math.min(dt*3,1);
-    const nx=P.x+vx/m2*P.speed*dt,nz=P.z+vz/m2*P.speed*dt;const g0=groundAt(P.x,P.z),g1=groundAt(nx,nz);const run=Math.hypot(nx-P.x,nz-P.z)||1e-6;
-    let ok=g1[1]!==-1&&Math.abs(g1[0]-g0[0])/run<1.25;
-    for(let b=0;b<12&&ok;b++){const S=bS[b*4];if(S<=0)continue;const bx=bA[b*4],bz=bA[b*4+2],r=Math.hypot(bS[b*4],bS[b*4+2])*.9;if((nx-bx)**2+(nz-bz)**2<r*r)ok=false;}
-    if(ok){P.x=nx;P.z=nz;P.dist+=P.speed*dt;}else{P.speed*=.3;blocked(g1[1]===-1);const q=TR[P.idx];const dx=q.x-P.x,dz=q.z-P.z,l=Math.hypot(dx,dz);if(l>.3){P.x+=dx/l*Math.min(l,1.2*dt);P.z+=dz/l*Math.min(l,1.2*dt);}}
+    const dx0=vx/m2,dz0=vz/m2;const nx=P.x+dx0*P.speed*dt,nz=P.z+dz0*P.speed*dt;const g0=groundAt(P.x,P.z),g1=groundAt(P.x+dx0*.7,P.z+dz0*.7);
+    let ok=g1[1]!==-1&&(g1[0]-g0[0])/.7<1.3;
+    let berg=false;for(let b=0;b<12&&ok;b++){const S=bS[b*4];if(S<=0)continue;const bx=bA[b*4],bz=bA[b*4+2],r=Math.hypot(bS[b*4],bS[b*4+2])*.9;if((nx-bx)**2+(nz-bz)**2<r*r){ok=false;berg=true;}}
+    if(ok){P.x=nx;P.z=nz;P.dist+=P.speed*dt;}else{P.speed*=.3;blocked(g1[1]===-1?1:(berg?2:0));const q=TR[P.idx];const dx=q.x-P.x,dz=q.z-P.z,l=Math.hypot(dx,dz);if(l>.3){P.x+=dx/l*Math.min(l,1.2*dt);P.z+=dz/l*Math.min(l,1.2*dt);}}
     const [k,d]=nearestIdx(P.x,P.z,P.idx,40);P.idx=k;P.off=d;P.fi=undefined;
   }
 }
-let blockMsgT=-9;function blocked(water){if(timeNow-blockMsgT<4)return;blockMsgT=timeNow;flash(water?'湖面没冻，走不过去。可以在「调节」里把冻结拉满':'太陡了，绕一下');}
+let blockMsgT=-9;function blocked(w){if(timeNow-blockMsgT<4)return;blockMsgT=timeNow;flash(w===1?'前面是没冻的水。在「调节」里把冻结往右拉，冰会从岸边慢慢长过来':(w===2?'前面是冻在湖里的冰山，绕过去':'太陡了，绕一下'));}
 function flash(t){const el=document.getElementById('flash');el.textContent=t;el.style.opacity=1;clearTimeout(flash.h);flash.h=setTimeout(()=>el.style.opacity=0,2600);}
 function camera(){
+  if(P.fall){const k=ss(0,.7,P.fall.t);const pos=[P.fall.x,.02+1.62-2.1*k+Math.sin(timeNow*3)*.05*k,P.fall.z];const pt=-.2-.9*k;
+    return {pos,tar:[pos[0]+Math.sin(P.yaw)*Math.cos(pt),pos[1]+Math.sin(pt),pos[2]+Math.cos(P.yaw)*Math.cos(pt)],fov:70*Math.PI/180,cave:false};}
   if(P.cave){const st=STOPS[3];const d=[st.tar[0]-st.pos[0],st.tar[1]-st.pos[1],st.tar[2]-st.pos[2]];const l=Math.hypot(...d);
     const pos=[st.pos[0]+d[0]/l*P.caveD,st.pos[1]+Math.sin(timeNow*.7)*.02,st.pos[2]+d[2]/l*P.caveD];
     const yaw=Math.atan2(d[0],d[2])+user.yaw,pitch=Math.atan2(d[1],Math.hypot(d[0],d[2]))+user.pitch;
@@ -1257,7 +1276,7 @@ STOPS.forEach((s,i)=>{const b=document.createElement('button');b.innerHTML='<i><
 const todEl=document.getElementById('tod'),frzEl=document.getElementById('frz');
 todEl.value=tod*1000;frzEl.value=frz*1000;
 todEl.oninput=()=>{tod=todEl.value/1000;todManual=true;};
-frzEl.oninput=()=>{frz=frzEl.value/1000;};
+frzEl.oninput=()=>{frzGoal=frzEl.value/1000;};
 document.getElementById('todauto').onclick=()=>{todManual=false;};
 document.getElementById('adj').onclick=()=>document.getElementById('panel').classList.toggle('on');
 const cap=document.getElementById('cap');let capShown=-1;
@@ -1285,8 +1304,9 @@ const knowEl=document.getElementById('know');let knowShown=-1,knowClosed=-1;
 function updateKnow(){let best=-1,bd=1e9;const s=TR[P.idx].s;KNOW.forEach((q,i)=>{const d=Math.abs(q.s-s);if(d<bd){bd=d;best=i;}});
   const show=!P.cave&&bd<(knowShown===best?55:32)&&P.speed<7&&knowClosed!==best;const want=show?best:-1;
   if(bd>80&&knowClosed===best)knowClosed=-1;
-  if(want===knowShown)return;knowShown=want;if(want<0){knowEl.classList.remove('on');return;}
+  if(knowShown===-9)return;if(want===knowShown)return;knowShown=want;if(want<0){knowEl.classList.remove('on');return;}
   const q=KNOW[want];document.getElementById('knowt').textContent=q.k;document.getElementById('knowp').textContent=q.t;document.getElementById('knows').textContent='来源：'+q.src;knowEl.classList.add('on');}
+function showSpecial(q){knowShown=-9;document.getElementById('knowt').textContent=q.k;document.getElementById('knowp').textContent=q.t;document.getElementById('knows').textContent='来源：'+q.src;knowEl.classList.add('on');clearTimeout(showSpecial.h);showSpecial.h=setTimeout(()=>{if(knowShown===-9){knowShown=-1;knowEl.classList.remove('on');}},16000);}
 document.getElementById('knowx').onclick=()=>{knowClosed=knowShown;knowShown=-1;knowEl.classList.remove('on');};
 const hintEl=document.getElementById('hint');let hinted=false;
 function showHint(){hintEl.style.opacity=1;}function hideHint(){hintEl.style.opacity=0;hinted=true;}
@@ -1323,15 +1343,17 @@ function goStation(i){if(fadeGoal)return;fadeGoal={to:i};fadeT=0;hideHint();}
 let lastTap=0;
 function tap(px,py){const nw=performance.now();if(nw-lastTap<320){user.zoom=1;lastTap=0;return;}lastTap=nw;const cam=lastCam||camera();const rd=rayDir(cam,px,py);
   if(!P.cave){for(let t=.3;t<9;t+=.06){const x=cam.pos[0]+rd[0]*t,y=cam.pos[1]+rd[1]*t,z=cam.pos[2]+rd[2]*t;const g=groundJ(x,z);
-    if(y<=Math.max(g[0],0)){if(g[0]<0){if(freezeJ(x,z)>.5){addMark(x,0,z,-1);crackS();pewS();}else{addRip(x,z,1);plip();}}
+    if(y<=Math.max(g[0],0)){if(g[0]<0){if(freezeJ(x,z)>.012){addMark(x,0,z,-1);crackS();pewS();}else{addRip(x,z,1);plip();}}
       else if(g[1]===2&&!isSnowy(x,y,z)){tone(1400,900,.03,.06);burst(A&&A.wh,'bandpass',3000,.001,.08,.03);}
       else{addMark(x,y,z,1);frostS();}return;}}}
   plip();if(rd[1]>=0)return;const t=-cam.pos[1]/rd[1];if(t>400)return;addRip(cam.pos[0]+rd[0]*t,cam.pos[2]+rd[2]*t,1);}
 const marks=new Float32Array(32);let markI=0;
 function addMark(x,y,z,type){marks.set([x,y,z,type>0?timeNow+.001:-(timeNow+.001)],markI*4);markI=(markI+1)%8;}
 function isSnowy(x,y,z){return y>900||z>7600;}
-function freezeJ(x,z){if(frz<=0)return 0;const c=mea(z);let s2=Math.min(z-30,glW(z)*.86-Math.abs(x-c));s2=Math.min(s2,Math.hypot(x-5,(z-1000)*3)-10);s2=Math.min(s2,ZF-z);
-  const f=frz*1.2-Math.max(s2,0)/850-(n2j(x*.012,z*.012)-.5)*.22-(n2j(x*.09,z*.09)-.5)*.05;return ss(0,.015,f);}
+function freezeJ(x,z){if(frz<=0)return -1;const c=mea(z);let s2=Math.min(z-30,glW(z)*.86-Math.abs(x-c));s2=Math.min(s2,Math.hypot(x-5,(z-1000)*3)-10);s2=Math.min(s2,ZF-z);
+  if(x>4&&x<1400)s2=Math.min(s2,Math.abs(z-(1000+140*ss(0,420,x)))-5);
+  return frz*1.25-Math.max(s2,0)/900-(n2j(x*.006,z*.006)-.5)*.3-(n2j(x*.05,z*.05)-.5)*.06-(n2j(x*.4,z*.4)-.5)*.015;}
+const iceCm=f=>Math.max(0,Math.round(f*45));
 function addRip(x,z,a){rips.set([x,z,timeNow,a],ripI*4);ripI=(ripI+1)%6;}
 for(let i=0;i<6;i++)rips.set([0,0,-100,0],i*4);
 setTimeout(()=>{if(!hinted&&!still)showHint();},7000);
@@ -1358,7 +1380,15 @@ function boomS(){shakeT=timeNow;if(calve)shakeK=Math.max(.15,Math.min(1,1.25-Mat
 // frozen lakes 'sing': a falling, dispersive chirp
 function pewS(){tone(3200,180,.32,.08);tone(2600,160,.28,.05,.11);tone(2000,150,.3,.03,.24);}
 let breathT=0,breathPh=.9,rumbleT=20,stepAcc=0;
+function fallIn(){P.fall={t:0,x:P.x,z:P.z};P.speed=0;addMark(P.x,0,P.z,-1);addMark(P.x+.5,0,P.z+.3,-1);addRip(P.x,P.z,2);
+  if(A){burst(A.br,'lowpass',700,.01,1.1,1.2);burst(A.wh,'bandpass',1800,.005,.5,.5);burst(A.br,'lowpass',180,.4,.6,2.6,.3);}}
+function fallTick(dt){if(!P.fall)return;P.fall.t+=dt;const t=P.fall.t;
+  fadeEl.style.background='#04101a';fadeEl.style.opacity=Math.min(.92,ss(.2,1.,t)*.92)*(1-ss(3.,3.8,t));
+  if(t>3.1&&!P.fall.back){P.fall.back=true;const q=TR[P.idx];P.x=q.x;P.z=q.z;P.gy=q.y;P.fi=undefined;P.off=0;P.ice=0;}
+  if(t>3.8){P.fall=null;fadeEl.style.background='#f4f8fb';fadeEl.style.opacity=0;showSpecial(ICECARD);}}
+const ICECARD={k:'多厚的冰才能站人',t:'冰至少要有 10 厘米厚，一个人才能走上去。新结的透明冰不到 10 厘米就别上去；12 到 18 厘米能走雪地摩托。白色的冰是雪化了又冻成的，强度只有透明冰的一半左右，厚度要翻倍。冰从岸边往湖心长，越往中间越薄。',src:'美国明尼苏达州自然资源部（Minnesota DNR）冰厚度指南'};
 function bodyTick(dt){
+  if(P.ice>0)P.ice=Math.max(0,P.ice-dt*.05);
   // breathing: slow at the lake, quick and heavy high up or when climbing
   const alt=ss(150,1650,P.gy),walk=Math.min(P.speed/2.6,1)*(P.speed<6?1:.4);const climb=Math.max(0,(TR[Math.min(TR.length-1,P.idx+3)].y-TR[Math.max(0,P.idx-3)].y)/12);
   const ex=Math.min(1,alt*.6+walk*.25+climb*.9);const per=3.8-2.*ex;
@@ -1367,8 +1397,13 @@ function bodyTick(dt){
   // footsteps: gravel crunch, snow squeak, ice crampons, a hollow knock and cracks on lake ice
   if(P.cave||P.speed<.25)return;const stride=P.speed<4?1.3:P.speed/2.6;stepAcc+=P.speed*dt;if(stepAcc<stride)return;stepAcc=0;
   const g=groundJ(P.x,P.z),k=.6+.4*Math.random();
-  if(g[0]<0){if(A){tone(140,95,.09,.16*k);burst(A.wh,'highpass',2400,.002,.06*k,.05);}
-    if(Math.random()<.45){const sd=(Math.random()<.5?-1:1)*.15;addMark(P.x+Math.cos(P.yaw)*sd+Math.sin(P.yaw)*.4,0,P.z-Math.sin(P.yaw)*sd+Math.cos(P.yaw)*.4,-1);if(A){crackS();if(Math.random()<.4)pewS();}}}
+  if(g[0]<0){const fi=freezeJ(P.x,P.z),thin=fi<.22;
+    if(A){tone(thin?190:140,thin?120:95,.09,.16*k);burst(A.wh,'highpass',2400,.002,.06*k,.05);}
+    const sd=(Math.random()<.5?-1:1)*.15,fx=P.x+Math.cos(P.yaw)*sd+Math.sin(P.yaw)*.4,fz=P.z-Math.sin(P.yaw)*sd+Math.cos(P.yaw)*.4;
+    if(thin){P.ice+=.16+.55*(1-fi/.22);addMark(fx,0,fz,-1);if(A){crackS();burst(A.wh,'highpass',1500,.002,.45,.12,.05);tone(260,90,.35,.08,.03);if(Math.random()<.5)pewS();}
+      if(timeNow-P.iceMsg>5){P.iceMsg=timeNow;flash('冰只有约 '+iceCm(fi)+' 厘米厚，脚下在裂，快退回去');}
+      if(P.ice>1&&!P.fall)fallIn();}
+    else if(Math.random()<.3){addMark(fx,0,fz,-1);if(A){crackS();if(Math.random()<.4)pewS();}}}
   else if(!A)return;
   else if(isSnowy(P.x,P.gy,P.z)){burst(A.wh,'bandpass',1700,.015,.13*k,.13);burst(A.br,'lowpass',500,.01,.2*k,.12);}
   else if(g[1]===2){burst(A.br,'bandpass',650,.004,.4*k,.11);burst(A.wh,'bandpass',2600,.002,.1*k,.07,.02);}
@@ -1408,6 +1443,9 @@ function frame(now){
     if(wheelT>0){fwd+=1;wheelT=Math.max(0,wheelT-dt);}else if(wheelT<0){fwd-=1;wheelT=Math.min(0,wheelT+dt);}
     fwd=Math.max(-1,Math.min(1,fwd));str=Math.max(-1,Math.min(1,str));
     if(Math.abs(fwd)+Math.abs(str)+Math.abs(turn)>.05)P.lastInput=timeNow;
+    if(Math.abs(frzGoal-frz)>.001){const was=frz;frz+=Math.sign(frzGoal-frz)*Math.min(Math.abs(frzGoal-frz),dt*.12);if(frz>was&&frzReady<0)frzReady=0;}
+    if(frzReady===0&&frz>=frzGoal-.001&&frz>.3){frzReady=1;flash('湖面冻好了：岸边的冰最厚，可以走上去，越往湖心越薄');}else if(frzGoal<frz)frzReady=-1;
+    fallTick(dt);
     if(!fadeGoal)walkStep(dt,fwd,str,turn);window.__lastIn=[+fwd.toFixed(2),+str.toFixed(2),turn,+dt.toFixed(3),!!fadeGoal];
     u=uFromIdx(P.idx);
     const ni=Math.round(u),stN=STOPS[ni];
@@ -1420,7 +1458,7 @@ function frame(now){
         else if(fadeGoal.enter){P.cave=true;P.caveD=0;user.yaw=0;user.pitch=0;}
         else if(fadeGoal.leave){placeAt(3);P.cave=false;P.yaw+=Math.PI;P.pitch=-.05;}}
       if(fadeT>=2){fadeGoal=null;fadeT=0;}}
-    fadeA=fadeGoal?(fadeT<1?ss(0,1,fadeT):ss(0,1,2-fadeT)):0;
+    fadeA=fadeGoal?(fadeT<1?ss(0,1,fadeT):ss(0,1,2-fadeT)):0;if(P.fall)fadeA=-1;
     moving=(P.speed>.3||ptrs.size>0||joy.id!==null)?.25:Math.max(0,moving-dt);
     if(!todManual){const ii=Math.min(Math.floor(u),STOPS.length-2),f=u-ii;const want=STOPS[ii].tod+(STOPS[ii+1].tod-STOPS[ii].tod)*Math.min(Math.max(f,0),1);tod+=(want-tod)*Math.min(dt*1.5,1);todEl.value=tod*1000;}
     stepCalve(dt);
@@ -1434,9 +1472,9 @@ function frame(now){
   fillEl.style.width=`calc(${u/(STOPS.length-1)*100}% - ${28*u/(STOPS.length-1)}px)`;
   const S=sunState(tod);
   document.getElementById('todl').textContent=todLabel(tod);
-  document.getElementById('frzl').textContent=frz<.05?'融水':(frz<.5?'岸边结冰':(frz<.9?'大半封冻':'封冻'));
+  document.getElementById('frzl').textContent=Math.abs(frzGoal-frz)>.01?(frzGoal>frz?'正在结冰…':'正在化冰…'):(frz<.05?'融水':(frz<.5?'岸边结冰':(frz<.9?'大半封冻':'封冻')));
   const cam=camera();lastCam=cam;curMode=cam.cave?4:0;
-  fadeEl.style.transition='none';fadeEl.style.opacity=fadeA;
+  fadeEl.style.transition='none';if(fadeA>=0)fadeEl.style.opacity=fadeA;
   gl.useProgram(pr);gl.bindFramebuffer(gl.FRAMEBUFFER,rt.fb);gl.viewport(0,0,rt.w,rt.h);
   gl.uniform2f(U.uRes,rt.w,rt.h);gl.uniform1f(U.uTime,timeNow);gl.uniform1i(U.uMode,curMode);
   gl.uniform3fv(U.uCam,cam.pos);gl.uniform3fv(U.uTar,cam.tar);gl.uniform1f(U.uFov,cam.fov);
@@ -1470,7 +1508,7 @@ document.addEventListener('visibilitychange',()=>{lastDraw=performance.now();});
 if(hashOpt.mk){hashOpt.mk.split(';').forEach(q=>{const [x,y,z,ty,ag]=q.split(',').map(Number);addMark(x,y,z,ty);marks[((markI+7)%8)*4+3]=ty>0?(+hashOpt.tm||0)-(ag||5):-((+hashOpt.tm||0)-(ag||5));});}
 if(hashOpt.rip){const [x,z,a]=hashOpt.rip.split(',').map(Number);rips.set([x,z,-1.5,a||1],0);}
 if(hashOpt.spl){const [x,z,a]=hashOpt.spl.split(',').map(Number);splashAt={x,z,t:-a};}
-window.__joy=()=>joy;window.__walk=(f,s2,t)=>{walkStep(.1,f,s2,t);return [P.x,P.z,P.speed,P.off,P.idx,P.fi];};
+window.__joy=()=>joy;window.__walk=(f,s2,t)=>{walkStep(.1,f,s2,t);timeNow+=.1;bodyTick(.1);fallTick(.1);return [+P.x.toFixed(1),+P.z.toFixed(1),+P.speed.toFixed(2),+P.off.toFixed(1),P.idx,+P.ice.toFixed(2),!!P.fall,+freezeJ(P.x,P.z).toFixed(3)];};
 window.__state=()=>({u:+u.toFixed(2),x:P.x,z:P.z,gy:P.gy,yaw:P.yaw,pitch:P.pitch,idx:P.idx,off:P.off,cave:P.cave,speed:P.speed,scale:+scale.toFixed(2),cam:lastCam,tr:TR.length});
 requestAnimationFrame(frame);
 })();
