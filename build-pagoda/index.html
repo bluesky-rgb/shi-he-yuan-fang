@@ -88,13 +88,26 @@ function buildStruct(list){
     S.k[i]=KF*S.P[i]/S.h[i]*(0.55+0.45*q);              // 榫卯咬得越准越硬
     S.c[i]=2*(0.015+0.035*q)*Math.sqrt(S.k[i]*S.m[i]);  // 材料阻尼
     S.fr[i]=0.03*q*S.P[i];                             // 斗拱摩擦耗能
-    S.th[i]=TH0*(0.4+0.6*q)*(list[i].sp.k==='S'?1.6:1);   // 偏得多，能承受的变形就小；塔刹是铁的
+    S.th[i]=TH0*(0.4+0.6*q)*(list[i].sp.k==='S'?2.6:1);   // 偏得多，能承受的变形就小；塔刹是铁的
   }
   return S;
 }
 function quakePhases(seed){let s=seed||1;const r=()=>{s=(s*16807)%2147483647;return s/2147483647};
   return {f:[0.85,1.3,1.9,2.7,3.6],a:[1,0.95,0.75,0.5,0.3],p:[0,0,0,0,0].map(()=>r()*6.283)};}
 function quakeEnv(t){if(t<1.4)return (t/1.4)*(t/1.4);if(t<5.6)return 1;if(t<QDUR)return 0.5+0.5*Math.cos(Math.PI*(t-5.6)/(QDUR-5.6));return 0;}
+function envFor(t,D,kind){if(t<0||t>D)return 0;
+  if(kind==='m'){let e=0;for(const t0 of[0,1.5,3.0]){const u=(t-t0)/1.4;if(u>0&&u<1)e=Math.max(e,Math.pow(Math.sin(Math.PI*u),2));}return e;}
+  const r=0.8,dc=1.5;if(t<r)return (t/r)*(t/r);if(t<D-dc)return 1;return 0.5+0.5*Math.cos(Math.PI*(t-(D-dc))/dc);}
+function groundAccE(t,A,env,ph){let s=0,n=0;for(let j=0;j<5;j++){s+=ph.a[j]*Math.sin(6.2832*ph.f[j]*t+ph.p[j]);n+=ph.a[j];}return A*env*s/n*1.7;}
+// 千年考验：只用查实过的事件（来源：中新网 2018、光明网文摘报 2013、澎湃 2022）
+const CH=[
+ {y:1305,yt:'1305 年',t:'大同路地震',s:'离塔约 80 公里，6.5 级',k:'q',A:2.4,D:4.5},
+ {y:1350,yt:'元顺帝年间',t:'应州大震七日',s:'塔旁的房子倒了',k:'q',A:3.6,D:5.5,approx:1},
+ {y:1467,yt:'明代',t:'成化、弘治、正德年间',s:'又是好几次地震',k:'m',A:2.9,D:4.5},
+ {y:1926,yt:'1926 年',t:'战火',s:'两军在应县交战，木塔中弹二百余发',k:'w',n:22,imp:0.8,D:4.5},
+ {y:1948,yt:'1948 年',t:'十二发炮弹',s:'打中木塔，穿塔而过',k:'w2',n:12,imp:0.4,D:3},
+ {y:1976,yt:'1966 邢台 · 1976 唐山',t:'远方的大地震',s:'波及应县，木塔大幅摆动',k:'q',A:2.75,D:4},
+];
 function groundAcc(t,A,ph){let s=0,n=0;for(let j=0;j<5;j++){s+=ph.a[j]*Math.sin(6.2832*ph.f[j]*t+ph.p[j]);n+=ph.a[j];}return A*quakeEnv(t)*s/n*1.7;}
 function stepStruct(S,ag,dt){
   const n=S.n,F=new Float64Array(n+1);
@@ -124,11 +137,16 @@ const CURVE={snap:[0.16,0.15,0.12,0.11,0.10,0.09,0.085,0.08,0.075,0.07],P:[3.2,3
 function snapNow(){return CURVE.snap[Math.min(cur,9)];}
 const BASE_H=0.09, VIS=16, GW=G/MPW*4; // 画面上晃动放大 16 倍；倒塌时间压缩一半
 const NOTES={
- 0:'一层外面多一圈回廊，所以从外面数有 6 重屋檐',
- 1:'暗层：外面只看到一圈栏杆，里面藏着整整一层',
- 3:'暗层里有斜撑，把这一层箍成一个硬环',
- 8:'最高一层，八角攒尖顶',
- 9:'塔刹是铁铸的，压在塔顶正中'
+ 0:'师傅：一层外面多一圈回廊，所以从外面数，屋檐有六重。',
+ 1:'师傅：这是暗层。外面只看见一圈栏杆，里面藏着一整层。',
+ 2:'师傅：斗拱一层压一层，不用铁钉，全靠咬合。',
+ 3:'师傅：暗层里加斜撑，像给塔身箍一道环。',
+ 4:'师傅：全塔的斗拱有五十四种，样样不同。',
+ 5:'师傅：明层柔，暗层刚。地震来了，一柔一刚能卸力。',
+ 6:'师傅：再往上风就大了，手稳一点。',
+ 7:'师傅：最后一个暗层。外看五层，实有九层。',
+ 8:'师傅：顶层，八角攒尖。',
+ 9:'师傅：塔刹压顶。好了，它要站一千年。'
 };
 const FACTS=[
  '真塔近千年里经历过 40 多次地震，到今天还立着。',
@@ -290,21 +308,21 @@ function hills(c,y0,amp,seed,col,step){
   for(let x=0;x<=W+step;x+=step){const n=Math.sin(x*0.004+s)*0.6+Math.sin(x*0.011+s*2.3)*0.3+Math.sin(x*0.027+s*4.1)*0.1;c.lineTo(x,y0-amp*(0.6+n));}
   c.lineTo(W,H);c.closePath();c.fill();}
 function bg(){
-  const gy=Math.round(cam.gy),key=W+'x'+H+':'+gy;
+  const gy=Math.round(cam.gy),key=W+'x'+H+':'+gy+bgMode;const day=bgMode==='day';
   if(bgCache&&bgKey===key)return bgCache;
   bgKey=key;const c=document.createElement('canvas');c.width=Math.round(W*DPR);c.height=Math.round(H*DPR);const g=c.getContext('2d');g.scale(DPR,DPR);
-  const sk=g.createLinearGradient(0,0,0,gy);sk.addColorStop(0,'#16213a');sk.addColorStop(0.42,'#47466a');sk.addColorStop(0.75,'#c88a6a');sk.addColorStop(1,'#f2c58a');
+  const sk=g.createLinearGradient(0,0,0,gy);if(day){sk.addColorStop(0,'#4f7fb8');sk.addColorStop(0.55,'#9cc0de');sk.addColorStop(1,'#eadfc6');}else{sk.addColorStop(0,'#16213a');sk.addColorStop(0.42,'#47466a');sk.addColorStop(0.75,'#c88a6a');sk.addColorStop(1,'#f2c58a');}
   g.fillStyle=sk;g.fillRect(0,0,W,gy+2);
-  const sxp=W*0.8,syp=gy-H*0.07,r=Math.min(W,H)*0.06;
+  const sxp=W*0.8,syp=day?gy-H*0.5:gy-H*0.07,r=Math.min(W,H)*0.06;
   const sg=g.createRadialGradient(sxp,syp,0,sxp,syp,r*7);sg.addColorStop(0,'rgba(255,226,160,.9)');sg.addColorStop(0.12,'rgba(255,200,130,.45)');sg.addColorStop(1,'rgba(255,170,110,0)');
   g.fillStyle=sg;g.fillRect(0,0,W,gy);g.fillStyle='#fff0c8';g.beginPath();g.arc(sxp,syp,r,0,6.283);g.fill();
-  g.globalAlpha=0.5;for(let i=0;i<60;i++){const x=(i*97.3)%W,y=(i*53.7)%(gy*0.35);g.fillStyle='#fff';g.fillRect(x,y,1,1);}g.globalAlpha=1;
-  hills(g,gy-H*0.03,H*0.07,1.3,'#5d5570',6);
-  hills(g,gy-H*0.005,H*0.035,4.2,'#3f3a52',5);
+  g.globalAlpha=day?0:0.5;for(let i=0;i<60;i++){const x=(i*97.3)%W,y=(i*53.7)%(gy*0.35);g.fillStyle='#fff';g.fillRect(x,y,1,1);}g.globalAlpha=1;
+  hills(g,gy-H*0.03,H*0.07,1.3,day?'#8796a6':'#5d5570',6);
+  hills(g,gy-H*0.005,H*0.035,4.2,day?'#66756e':'#3f3a52',5);
   // 远处的佛宫寺院墙
   g.fillStyle='#5c5250';g.fillRect(0,gy-H*0.018,W,H*0.02);g.fillStyle='#2e2a33';g.fillRect(0,gy-H*0.021,W,H*0.006);
   for(const tx of[W*0.07,W*0.15,W*0.88,W*0.95]){g.fillStyle='#2a2b30';g.beginPath();g.ellipse(tx,gy-H*0.04,W*0.045,H*0.032,0,0,6.283);g.fill();g.fillRect(tx-2,gy-H*0.03,4,H*0.03);}
-  const gg=g.createLinearGradient(0,gy,0,H);gg.addColorStop(0,'#6d5a48');gg.addColorStop(0.25,'#4d3e33');gg.addColorStop(1,'#241c19');
+  const gg=g.createLinearGradient(0,gy,0,H);if(day){gg.addColorStop(0,'#a2927a');gg.addColorStop(0.3,'#857560');gg.addColorStop(1,'#4a3f33');}else{gg.addColorStop(0,'#6d5a48');gg.addColorStop(0.25,'#4d3e33');gg.addColorStop(1,'#241c19');}
   g.fillStyle=gg;g.fillRect(0,gy,W,H-gy);
   g.fillStyle='rgba(255,210,150,.08)';for(let i=1;i<9;i++){const y=gy+(H-gy)*Math.pow(i/9,1.6);g.fillRect(0,y,W,1);}
   bgCache=c;return c;
@@ -354,10 +372,10 @@ document.getElementById('mute').addEventListener('click',e=>{e.stopPropagation()
   document.getElementById('mw').style.display=muted?'none':'';document.getElementById('mx').style.display=muted?'':'none';});
 
 /* ================= 状态 ================= */
-let st='cover',stT=0,nowT=0,tower=[],cur=0,hang=null,wait=0,combo=0,perfects=0,misses=0,level=6,best=0;
+let st='cover',stT=0,nowT=0,tower=[],cur=0,hang=null,wait=0,combo=0,perfects=0,misses=0,best=0;
 let S=null,qT=0,ph=null,failed=null,lostSpire=false,maxTop=0,doneT=0,reveal=-1,revealT=0,xray={},glow={};
 let bodies=[],chunk=null,parts=[],flash=0;
-try{best=+localStorage.getItem('ymt-best')||0;}catch(e){}
+try{best=+localStorage.getItem('ymt-best2')||0;}catch(e){}
 const $=id=>document.getElementById(id);
 function show(id,on){$(id).classList.toggle('hide',!on);}
 function topY(){const l=tower[tower.length-1];return l?l.y+l.sp.h:BASE_H;}
@@ -381,7 +399,7 @@ $('rA').addEventListener('click',e=>{e.stopPropagation();audioInit();resultA();}
 $('rB').addEventListener('click',e=>{e.stopPropagation();audioInit();show('result',false);startBuild();});
 
 function startBuild(){
-  tower=[];S=null;cur=0;combo=0;perfects=0;misses=0;level=6;bodies=[];chunk=null;parts=[];failed=null;lostSpire=false;xray={};glow={};
+  tower=[];S=null;cur=0;combo=0;perfects=0;misses=0;trialDone=false;shells=[];chI=-1;bodies=[];chunk=null;parts=[];failed=null;lostSpire=false;xray={};glow={};
   show('result',false);show('hud',true);setState('build');newPiece();$('hint').classList.add('on');
 }
 function newPiece(){const sp=SPEC[cur];const dir=cur%2?-1:1;
@@ -428,12 +446,24 @@ function burst(x,y,sp,perfect){
 }
 
 /* ===== 地震 ===== */
-function startQuake(){
-  S=buildStruct(tower);qT=0;ph=quakePhases((Date.now()%100000)+level*7);failed=null;maxTop=0;doneT=0;
-  $('note').classList.remove('on');noteTimer=0;
-  setState('quake');$('banner').innerHTML='地震来了<small>'+level+' 级 · 稳住！</small>';$('banner').classList.add('on');
-  SFX.rumbleStart(QUAKE[level]);for(const b of birds)b.fl=1;
-  show('hud',false);
+let chI=-1,chPh='',chT=0,shells=[],nowYear=1056,diedYear=null,trialDone=false,bgMode='dusk';
+const TODAY=Math.max(2026,new Date().getFullYear());
+function startTrial(){
+  S=buildStruct(tower);failed=null;maxTop=0;doneT=0;chI=-1;nowYear=1056;diedYear=null;shells=[];
+  $('note').classList.remove('on');noteTimer=0;$('hint').classList.remove('on');show('hud',false);setState('trial');nextChapter();
+}
+function nextChapter(){
+  chI++;chT=0;
+  if(chI>=CH.length){chPh='today';$('banner').innerHTML='<span id="yr">'+nowYear+'</span><small>今天</small>';$('banner').classList.add('on');return;}
+  const ch=CH[chI];chPh='cap';$('banner').dataset.t='';ph=quakePhases((Date.now()%100000)+chI*17);
+  $('banner').innerHTML='<span id="yr">'+nowYear+'</span><small>&nbsp;</small>';$('banner').classList.add('on');
+}
+function chapterTitle(ch){return ch.yt+'<small>'+ch.t+' · '+ch.s+'</small>';}
+function fireShell(ch){
+  const i=Math.floor(Math.random()*Math.min(9,tower.length));const l=tower[i];if(!l)return;
+  const y=l.y+l.sp.h*(0.3+Math.random()*0.4);
+  shells.push({x:-2.2,y:y+0.25,vx:7,vy:-0.75,i,hit:false,pass:ch.k==='w2',t:0,imp:ch.imp});
+  if(AC){const t=AC.currentTime;tn(t,55,0.6,0.35);nz(NB,t,0.4,'lowpass',400,0.7,0.25);}
 }
 function rebuildKeep(){const o=S;S=buildStruct(tower);for(let i=0;i<S.n;i++){S.x[i]=o.x[i];S.v[i]=o.v[i];}}
 function X(i){return i<0||!S?0:S.x[i]/MPW*VIS;}
@@ -446,7 +476,7 @@ function startCollapse(i,why){
   failed={i,why,name:tower[i].sp.name,q:tower[i].q,d:tower[i].d};
   tower.length=i;if(S)rebuildKeep();
   SFX.crash(false);setTimeout(()=>SFX.creak(),120);vib(60);
-  if(st!=='quake'){setState('quake');qT=QDUR+1;S=buildStruct(tower);ph=quakePhases(1);}
+  failed.year=nowYear;failed.yt=chI>=0&&CH[chI]?CH[chI].yt:String(nowYear);
   show('hud',false);
 }
 function breakChunk(){
@@ -468,30 +498,25 @@ function shatter(b){
 
 function finish(win){
   SFX.rumbleStop();$('banner').classList.remove('on');$('hint').classList.remove('on');setState('result');
-  const fact=FACTS[(Math.random()*FACTS.length)|0];
+  const yrs=(win?TODAY:failed.year)-1056;
+  if(yrs>best){best=yrs;try{localStorage.setItem('ymt-best2',best)}catch(e){}}
   if(win){
-    if(level>best){best=level;try{localStorage.setItem('ymt-best',best)}catch(e){}}
-    $('rT').className='win';$('rT').textContent=lostSpire?('塔身扛住了 '+level+' 级，塔刹掉了'):('扛住了 '+level+' 级地震！');
-    $('rS').textContent='卡准 '+perfects+'/10 块 · 塔顶最大晃动 '+maxTop.toFixed(1)+' 米';
-    $('rF').textContent=level>=9?'你的塔比真塔经历过的地震还猛。截图发给朋友，看谁搭得更稳。':fact+' 截图发给朋友：你能扛几级？';
-    $('rA').textContent=level<9?'挑战 '+(level+1)+' 级':'重新搭一座';$('rB').textContent='重新搭';show('rB',level<9);
+    $('rT').className='win';$('rT').textContent='你的塔站过了 '+yrs+' 年';
+    $('rS').textContent='和真塔一样，从 1056 年立到今天'+(lostSpire?'（塔刹被震掉过）':'')+' · 卡准 '+perfects+'/10 块';
+    $('rF').textContent='截图发给朋友：你搭的塔能站多少年？';
     SFX.bell();
   }else{
-    $('rT').className='';
-    $('rT').textContent=failed.why==='static'?'还没地震，塔就歪倒了':(level>6&&best>=level-1?(level+' 级没扛住'):'塌了！'+failed.name+'先撑不住');
+    $('rT').className='';$('rT').textContent='你的塔倒在了'+failed.yt;
     const cmv=Math.abs(failed.d)*MPW;
-    $('rS').textContent=failed.why==='static'?'越往上越偏，重心跑出了下面的支撑':(failed.q<0.62?failed.name+'偏了 '+(cmv>=1?cmv.toFixed(1)+' 米':Math.round(cmv*100)+' 厘米')+'，斗拱没咬紧':'晃得太猛，超过了木头能弯的极限');
-    $('rF').textContent='真塔每一层都卡得严丝合缝。斗拱晃起来互相摩擦，把地震的力气吃掉。';
-    $('rA').textContent='再搭一次';show('rB',false);
+    const why=failed.q<0.62?'偏了 '+(cmv>=1?cmv.toFixed(1)+' 米':Math.round(cmv*100)+' 厘米')+'，斗拱没咬紧':'晃得太猛，超过了木头能弯的极限';
+    $('rS').textContent='站了'+(CH[chI]&&CH[chI].approx?'约 ':' ')+yrs+' 年。'+failed.name+'先撑不住：'+why;
+    $('rF').textContent='真塔从 1056 年一直站到今天。每一层都卡得严丝合缝，斗拱晃起来互相摩擦，把力气吃掉。';
   }
-  $('rBest').textContent=best?'你的最好成绩：扛住 '+best+' 级':'';
+  $('rA').textContent='再搭一次';show('rB',false);
+  $('rBest').textContent=best?'你的最好成绩：站过 '+best+' 年':'';
   show('result',true);
 }
-function resultA(){
-  if(st!=='result')return;
-  if(!failed&&level<9){level++;show('result',false);setState('quakeWait');}
-  else{show('result',false);startBuild();}
-}
+function resultA(){if(st!=='result')return;show('result',false);if(bgMode!=='dusk'){bgMode='dusk';bgCache=null;}startBuild();}
 
 /* ================= 主循环 ================= */
 let last=performance.now();
@@ -504,7 +529,7 @@ function update(dt){
     revealT+=dt;const k=Math.floor((revealT-0.15)/0.38);
     if(k>reveal&&k<9){reveal=k;glow[k]=1.3;if(SPEC[k].k==='D')xray[k]=1.2;SFX.tick(k,SPEC[k].k==='D');const c=$('cnt');if(c)c.textContent=k+1;}
     if(reveal>=8&&revealT>4.2&&$('go').classList.contains('hide')){
-      $('msg').innerHTML='外面 5 层，里面藏着 <b>4</b> 个暗层<small>辽代工匠一层层把它搭起来，靠榫卯和斗拱。现在换你。</small>';show('go',true);}
+      $('msg').innerHTML='外面 5 层，里面藏着 4 个暗层<small>1056 年，辽，应州。<br>师傅：“不用一颗铁钉，这塔要站一千年。”<br>你是他的小学徒。九层，一块块来。</small>';$('goBtn').textContent='跟师傅开工';show('go',true);}
   }
   if(st==='build'){
     if(wait>0){wait-=dt;if(wait<=0&&!hang)newPiece();}
@@ -514,28 +539,52 @@ function update(dt){
       else{hang.vy+=9.6*dt;hang.drop+=hang.vy*dt;if(hang.drop>=0.30){hang.drop=0.30;landed();}}
     }
   }
-  if(st==='built'&&stT>1.6){note('塔搭好了。外面看 5 层，里面实有 9 层。',2.2);setState('quakeWait');}
-  if(st==='quakeWait'&&stT>1.4)startQuake();
-  if(st==='quake'){
-    qT+=dt;const A=QUAKE[level],sub=12,h=dt/sub;let ag=0;
-    for(let s=0;s<sub;s++){ag=groundAcc(qT-dt+(s+1)*h,A,ph);if(S&&S.n)stepStruct(S,ag,h);}
+  if(st==='built'&&stT>1.6){note('塔成了。接下来，是一千年。',2.4);setState('trialWait');}
+  if(st==='trialWait'&&stT>2.4)startTrial();
+  if(st==='trial'){
+    chT+=dt;const ch=CH[chI];let A=0,env=0;
+    if(chPh==='cap'){ // 年份快进
+      const from=chI?CH[chI-1].y:1056,u=Math.min(1,chT/1.3);nowYear=Math.round(from+(ch.y-from)*(1-Math.pow(1-u,3)));
+      const yr=$('yr');if(yr)yr.textContent=(u>=1&&ch.approx)?ch.yt:nowYear;
+      if(u>=1&&!$('banner').dataset.t){$('banner').innerHTML=chapterTitle(ch);$('banner').dataset.t='1';SFX.tick(4,true);}
+      if(chT>2.4){chPh='ev';chT=0;$('banner').dataset.t='';if(ch.k[0]!=='w'){SFX.rumbleStart(ch.A);for(const b of birds)b.fl=1;}
+        else{shells=[];ch._sched=[];for(let k=0;k<ch.n;k++)ch._sched.push(0.2+Math.random()*(ch.D-0.9));ch._sched.sort((a,b)=>a-b);}}
+    }else if(chPh==='ev'){
+      if(ch.k[0]!=='w'){env=envFor(chT,ch.D,ch.k);A=ch.A;}
+      else{while(ch._sched.length&&chT>=ch._sched[0]){ch._sched.shift();fireShell(ch);}
+        if(Math.random()<dt*3)parts.push({k:'flash',x:-1.0-Math.random()*0.12,y:0.03,t:0,life:0.25});}
+      if(chT>ch.D+(ch.k[0]==='w'?1.2:0.6)&&!failed&&!chunk){SFX.rumbleStop();chPh='after';chT=0;
+        $('banner').innerHTML=(ch.approx?ch.yt:ch.y+' 年')+'<small>挺住了</small>';SFX.tick(7,true);}
+    }else if(chPh==='after'){if(chT>1.1)nextChapter();}
+    else if(chPh==='today'){
+      const from=CH[CH.length-1].y,u=Math.min(1,chT/1.6);nowYear=Math.round(from+(TODAY-from)*(1-Math.pow(1-u,3)));const yr=$('yr');if(yr)yr.textContent=nowYear;
+      if(u>=1&&bgMode!=='day'){bgMode='day';bgCache=null;$('banner').innerHTML='今天<small>它还立在山西应县 · 从 1056 年算起，'+(TODAY-1056)+' 年</small>';SFX.bell();}
+      if(chT>5.5&&!trialDone){trialDone=true;finish(true);}
+    }
+    // 炮弹
+    for(let k=shells.length-1;k>=0;k--){const b=shells[k];b.t+=dt;b.x+=b.vx*dt;b.y+=b.vy*dt;
+      const l=tower[b.i];
+      if(!b.hit&&l&&b.x>=l.cx+X(b.i)-l.sp.w*0.45){b.hit=true;if(S&&b.i<S.n)S.v[b.i]+=b.imp;
+        for(let n=0;n<10;n++)parts.push({k:'spark',x:b.x,y:b.y,vx:-Math.random()*0.6,vy:(Math.random()-0.3)*0.5,life:0.5,t:0,c:'255,200,120',r:0.008});
+        for(let n=0;n<5;n++)parts.push({k:'frag',x:b.x,y:b.y,vx:-0.2-Math.random()*0.4,vy:Math.random()*0.4,ang:Math.random()*6,va:(Math.random()-0.5)*14,w:0.015+Math.random()*0.02,h:0.008,c:C.wood,t:0,life:40});
+        if(AC){const t=AC.currentTime;nz(NB,t,0.12,'bandpass',1800,2,0.4);tn(t,120,0.2,0.35,'triangle');}vib(20);cam.shy+=3;cam.shx+=4;
+        if(!b.pass){shells.splice(k,1);continue;}}
+      if(b.x>3)shells.splice(k,1);}
     if(S&&S.n){
-      const top=S.n-1;maxTop=Math.max(maxTop,Math.abs(S.x[Math.min(top,S.n-1)]));
+      const sub=12,h=dt/sub;
+      for(let k2=0;k2<sub;k2++){const tt=chT-dt+(k2+1)*h;const e=chPh==='ev'&&ch&&ch.k[0]!=='w'?envFor(tt,ch.D,ch.k):0;stepStruct(S,groundAccE(tt,A,e,ph||quakePhases(1)),h);}
+      if(chPh!=='ev'){for(let i2=0;i2<S.n;i2++){S.v[i2]*=Math.exp(-dt*2.5);}}
+      maxTop=Math.max(maxTop,Math.abs(S.x[S.n-1]));
       if(!chunk&&!failed){for(let i=0;i<S.n;i++){if(driftRatio(S,i)>S.th[i]){
         if(tower[i].sp.k==='S'){const l=tower[i];bodies.push({sp:l.sp,x:l.cx+X(i),y:l.y+l.sp.h/2,ang:0,vx:S.v[i]/MPW*VIS*0.5,vy:0.1,va:Math.sign(S.v[i]||1)*1.4,o:{qk:1}});tower.length=i;rebuildKeep();lostSpire=true;SFX.crash(false);note('塔刹被震掉了！',2);break;}
-        startCollapse(i,'quake');break;}}}
+        startCollapse(i,'quake');$('banner').innerHTML=(ch&&ch.approx?ch.yt:nowYear+' 年')+'<small>塔倒了</small>';break;}}}
     }
-    const env=quakeEnv(qT);SFX.rumbleSet(0.55*env*(0.5+A/6));
-    if(qT>QDUR)$('banner').classList.remove('on');
+    SFX.rumbleSet(0.55*env*(0.5+A/6));
     if(env>0.2&&Math.random()<dt*3*env)SFX.chime();
     if(env>0.3&&Math.random()<dt*1.2*env)SFX.creak();
-    const amp=env*A*1.6;cam.shx=(Math.sin(nowT*37)+Math.sin(nowT*23.3))*amp*0.6;cam.shy+=Math.sin(nowT*41)*amp*0.1;
+    const amp=env*A*1.6;cam.shx=(Math.sin(nowT*37)+Math.sin(nowT*23.3))*amp*0.6+cam.shx*0.85*(A?0:1);cam.shy+=Math.sin(nowT*41)*amp*0.1;
     if(env>0.3&&Math.random()<dt*2)parts.push({k:'dust',x:(Math.random()-0.5)*1.4,y:0.01,vx:(Math.random()-0.5)*0.1,vy:0.03,t:0,life:2,r:0.04});
-    if(!chunk&&bodies.length===0){
-      if(failed&&qT>QDUR){doneT+=dt;if(doneT>1.2)finish(false);}
-      else if(!failed&&qT>QDUR+1.6)finish(true);
-      else if(failed&&qT<=QDUR){doneT+=dt;if(doneT>2.2)finish(false);}
-    }
+    if(failed&&!chunk&&bodies.length===0){doneT+=dt;if(doneT>1.6)finish(false);}
   }else{cam.shx*=Math.exp(-dt*10);}
   cam.shy*=Math.exp(-dt*12);
   // 倒塌的整段先绕支点转，转过一定角度再散架
@@ -580,11 +629,20 @@ function render(){
     for(const e of c.ls){ctx.setTransform(1,0,0,1,0,0);ctx.translate(sx(c.pivX)*DPR,sy(c.pivY)*DPR);ctx.rotate(c.th);ctx.translate(e.dx*s,-e.dy*s);
       ctx.transform(s,0,-e.sk*s/e.l.sp.h,s,0,0);drawPiece(e.l.sp,{qk:1,glow:0,xray:0});}}
   for(const b of bodies){const s=cam.s*DPR;ctx.setTransform(1,0,0,1,0,0);ctx.translate(sx(b.x)*DPR,sy(b.y)*DPR);ctx.rotate(b.ang);ctx.translate(0,b.sp.h/2*s);ctx.scale(s,s);drawPiece(b.sp,b.o);}
+  // 炮弹
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  for(const b of shells){const x=sx(b.x),y=sy(b.y),tx=sx(b.x-0.35),ty=sy(b.y-b.vy*0.05);const g=ctx.createLinearGradient(tx,ty,x,y);g.addColorStop(0,'rgba(255,200,120,0)');g.addColorStop(1,'rgba(255,235,190,.95)');
+    ctx.strokeStyle=g;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(x,y);ctx.stroke();ctx.fillStyle='#fff3d6';ctx.beginPath();ctx.arc(x,y,2.4,0,6.283);ctx.fill();}
+  // 今天：塔下仰望的人（按真实比例，1.7 米）
+  if(bgMode==='day'){ctx.fillStyle='rgba(30,26,30,.85)';
+    for(const [px,hh,up] of[[-0.78,1.7,1],[-0.7,1.6,0],[0.74,1.75,1],[0.84,1.2,0]]){const h=hh/MPW*cam.s,x=sx(px),y=sy(0);
+      ctx.fillRect(x-h*0.13,y-h*0.82,h*0.26,h*0.82);ctx.beginPath();ctx.arc(x+(up?h*0.03:0),y-h*0.9-(up?h*0.02:0),h*0.11,0,6.283);ctx.fill();}}
   // 粒子
   for(const p of parts){const a=1-p.t/p.life;
     if(p.k==='frag'){const s=cam.s*DPR;ctx.setTransform(1,0,0,1,0,0);ctx.translate(sx(p.x)*DPR,sy(p.y)*DPR);ctx.rotate(p.ang);ctx.globalAlpha=Math.min(1,a*8);ctx.fillStyle=p.c;ctx.fillRect(-p.w/2*s,-p.h/2*s,p.w*s,p.h*s);ctx.globalAlpha=1;}
     else if(p.k==='spark'){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='rgba('+p.c+','+a+')';ctx.beginPath();ctx.arc(sx(p.x),sy(p.y),Math.max(1,p.r*cam.s),0,6.283);ctx.fill();}
     else if(p.k==='dust'){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='rgba(150,125,100,'+(0.32*a)+')';ctx.beginPath();ctx.arc(sx(p.x),sy(p.y),p.r*cam.s,0,6.283);ctx.fill();}
+    else if(p.k==='flash'){ctx.setTransform(DPR,0,0,DPR,0,0);const g=ctx.createRadialGradient(sx(p.x),sy(p.y),0,sx(p.x),sy(p.y),40);g.addColorStop(0,'rgba(255,210,140,'+(0.8*a)+')');g.addColorStop(1,'rgba(255,150,80,0)');ctx.fillStyle=g;ctx.fillRect(sx(p.x)-40,sy(p.y)-40,80,80);}
     else if(p.k==='ring'){ctx.setTransform(DPR,0,0,DPR,0,0);const k=p.t/p.life;ctx.strokeStyle='rgba(255,220,150,'+(1-k)+')';ctx.lineWidth=2.5;ctx.beginPath();ctx.ellipse(sx(p.x),sy(p.y),(p.w*0.55+k*0.35)*cam.s,(0.05+k*0.06)*cam.s,0,0,6.283);ctx.stroke();}}
   // 暮色压角
   ctx.setTransform(DPR,0,0,DPR,0,0);const vg=ctx.createRadialGradient(W/2,H*0.55,Math.min(W,H)*0.3,W/2,H*0.55,Math.max(W,H)*0.8);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(10,6,20,.45)');ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
