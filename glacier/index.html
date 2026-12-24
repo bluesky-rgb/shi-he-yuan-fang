@@ -69,7 +69,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 <div id="signs"></div>
 <div id="joy"><div id="knob"></div></div>
 <div id="flash"></div>
-<div id="hint">左下角按住拖动，往前走 · 右边拖动，看四周<br><small>沿着路走会快一些，路牌点一下自动走过去。电脑上：W/S 或方向键走，A/D 侧步，鼠标拖动看，滚轮也能走</small></div>
+<div id="hint">左下角按住拖动，往前走 · 右边拖动，看四周<br><small>点一下冰面会结出霜花，点水面起涟漪。沿着路走会快一些，路牌点一下自动走过去。电脑上：W/S 或方向键走，A/D 侧步，鼠标拖动看，滚轮也能走</small></div>
 <div id="load"><div class="t">冰川</div><div class="s">正在把冰川搬过来…</div></div>
 <div id="nogl">这台设备的浏览器没有打开 WebGL，看不到三维画面。<br>可以换 Safari 或 Chrome 再试。</div>
 
@@ -102,7 +102,7 @@ uniform vec2 uRes;uniform float uTime;uniform int uMode;
 uniform vec3 uCam;uniform vec3 uTar;uniform float uFov;
 uniform vec3 uSun;uniform vec3 uSunC;uniform vec3 uSkyZ;uniform vec3 uSkyH;uniform float uGold;uniform float uGateS;
 uniform float uFreeze;uniform float uExp;uniform float uShowP;uniform vec3 uTrail;uniform vec4 uPer;uniform vec4 uPose;
-uniform vec4 uRip[6];uniform vec4 uBerg[12];uniform vec4 uBergS[12];
+uniform vec4 uRip[6];uniform vec4 uMark[8];uniform vec4 uBerg[12];uniform vec4 uBergS[12];
 uniform sampler2D uNoise;
 
 const float ZF=1200.;
@@ -373,6 +373,27 @@ float objShadow(vec3 p,vec3 L){
   return clamp(res,0.,1.);
 }
 
+// frost flowers where you touched the ice, cracks where you stepped on the frozen lake
+float frostV(vec3 p){float v=0.;
+  for(int i=0;i<8;i++){vec4 m=uMark[i];if(m.w<=0.)continue;float age=uTime-m.w;if(age<0.||age>90.)continue;
+    vec3 d=p-m.xyz;float r=length(d);float R=.36*smoothstep(0.,1.4,age)+.02;if(r>R)continue;
+    vec2 q=abs(d.y)>abs(d.z)?vec2(d.x,d.y):d.xz;float a=atan(q.y,q.x)+h12(m.xz*9.)*1.;float rr=r/R;
+    // six feathered arms, like a real frost crystal
+    float sec=1.0472;float dl=a-floor(a/sec+.5)*sec;float al=r*cos(dl),pr=abs(r*sin(dl));
+    float arm=smoothstep(.006+.006*(1.-rr),.0,pr)*(1.-smoothstep(.85,1.,rr));
+    float g=abs(fract((al-pr*.577)*26.)-.5);float br=smoothstep(.12,.0,g)*step(pr,.38*(R-al))*smoothstep(.02,.06,al);
+    float f=max(arm,br*.7)+smoothstep(.03,.0,r);
+    f*=.75+.5*n2(q*90.+float(i));
+    v=max(v,f*(1.-smoothstep(60.,90.,age)));}
+  return clamp(v,0.,1.);}
+float crackV(vec2 p){float v=0.;
+  for(int i=0;i<8;i++){vec4 m=uMark[i];if(m.w>=0.)continue;float age=uTime+m.w;if(age<0.||age>150.)continue;
+    vec2 d=p-m.xz;float r=length(d);float L=1.9*smoothstep(0.,.2,age)+.15;if(r>L+.2)continue;
+    for(int k=0;k<5;k++){float fk=float(k);float an=fk*1.2566+h12(m.xz*7.+fk)*.9;vec2 dir=vec2(cos(an),sin(an));float al=dot(d,dir);
+      float pp=abs(d.x*dir.y-d.y*dir.x+.012*sin(al*17.+fk*2.)+.03*(n2(vec2(al*3.,fk))-.5));
+      if(al>0.&&al<L*(.55+.45*h12(m.xz*3.+fk)))v=max(v,smoothstep(.007,.0,pp-.001)*(1.-al/(L*1.1)));}
+    v=max(v,smoothstep(.05,.0,abs(r-.1))*.6*step(r,.25));}
+  return clamp(v,0.,1.);}
 // --------------- materials & lighting ---------------
 float goldGate(float y){return mix(1.,smoothstep(900.+uGateS,3200.+uGateS,y),uGold);}
 vec3 lit(vec3 alb,vec3 n,vec3 rd,vec3 p,float sh,float ice,float spec){
@@ -503,9 +524,16 @@ vec3 shadeTerrain(vec3 p,vec3 rd,float t,bool full){
         // fractures between columns: thin and shadowed
         fc=mix(fc,mix(vec3(.05,.22,.42),fc*.6,far),edge*.5*ff);
         fc*=.93+.1*smoothstep(0.,.35,vc.x);
+        float cl=1.-smoothstep(12.,45.,t);
+        if(cl>0.){vec2 bq=vec2(x*4.,p.y*4.);vec2 bv=vor(bq);float bub=smoothstep(.13,.05,bv.x)*step(.62,h12(floor(bq)+11.));
+          vec2 bq2=vec2(x*13.,p.y*13.);float bub2=smoothstep(.16,.06,vor(bq2).x)*step(.8,h12(floor(bq2)+5.));
+          fc=mix(fc,vec3(.9,.95,1.),(bub*.55+bub2*.4)*cl);
+          // long fractures running down the face, and short white planes of broken ice inside it
+          float hk=abs(fract(x*.21+.35*n2(vec2(p.y*.035,x*.05)))-.5);fc=mix(fc,fc*.55,smoothstep(.012,.0,hk)*cl*.8*step(.35,n2(vec2(x*.21,p.y*.02))));
+          float hk2=abs(fract((x+p.y*.45)*.8+.25*n2(vec2(x*.4,p.y*.4)))-.5);fc=mix(fc,vec3(.86,.93,.98),smoothstep(.02,.0,hk2)*cl*.45*step(.68,n2(vec2(x*.35,p.y*.5)+3.)));}
         float notch=smoothstep(4.,.3,p.y);
         fc=mix(fc,vec3(.1,.4,.62),notch*.75);
-        alb=fc;spec=.55;acc=0.;
+        alb=fc;spec=.55+.9*smoothstep(9.,0.,p.y)*(1.-smoothstep(30.,90.,t));acc=0.;
       }
     }
   }else{
@@ -547,6 +575,7 @@ vec3 shadeTerrain(vec3 p,vec3 rd,float t,bool full){
     else if(uShowP>.5&&uSun.y<.2){vec2 sd=normalize(uSun.xz);vec2 dd=uPer.xz-p.xz;float al2=dot(dd,sd),lt=abs(dd.x*sd.y-dd.y*sd.x);
       if(al2>0.&&al2<2.*length(uSun.xz)/max(uSun.y,.02)+2.&&lt<1.5)sh*=objShadow(p+n*.02,uSun);}
   }
+  if(t<40.){float fv=frostV(p);alb=mix(alb,vec3(.94,.97,1.),fv);spec=max(spec,fv);}
   vec3 col=lit(alb,n,rd,p,sh,iceAmt,spec);
   // snow scatters light forward: looking toward a low sun the snowfield glows
   if(snowF>0.){float g=sh*goldGate(p.y);float fw=max(dot(rd,uSun),0.);
@@ -685,8 +714,8 @@ vec3 shadeWater(vec3 p,vec3 rd,float t){
   if(frz>0.){
     vec3 ic=col*vec3(.85,.92,.96)+deep*.2;
     float fade=1.-smoothstep(40.,160.,t);
-    vec2 v1=vor(p.xz*.55);float ck=1.-smoothstep(0.,.035+t*.0006,v1.y-v1.x);
-    vec2 v2=vor(p.xz*.12+5.);ck=max(ck,1.-smoothstep(0.,.025+t*.0002,v2.y-v2.x));
+    vec2 v1=vor(p.xz*.3);float ck=(1.-smoothstep(0.,.01+t*.0007,v1.y-v1.x))*(.45+.55*n2(p.xz*1.3));
+    vec2 v2=vor(p.xz*.12+5.);ck=max(ck,1.-smoothstep(0.,.005+t*.0003,v2.y-v2.x));
     ic=mix(ic,vec3(.75,.85,.9)*(amb+uSunC*.4),ck*.3*fade);
     vec2 cb=p.xz*3.;vec2 ce=floor(cb);vec2 hv=h22(ce);
     float bub=smoothstep(.09,.05,length(fract(cb)-hv*.7-.15))*step(.6,h12(ce+7.))*fade;
@@ -695,6 +724,7 @@ vec3 shadeWater(vec3 p,vec3 rd,float t){
     ic=mix(ic,vec3(.85,.92,.96)*(amb+uSunC*.3),clamp(bub,0.,1.)*.7);
     float fr=smoothstep(.55,.75,fbm(p.xz*.06,4)+.25*(uFreeze-.5));
     ic=mix(ic,lit(vec3(.88,.92,.96),vec3(0.,1.,0.),rd,p,1.,1.,.1),fr*.55*smoothstep(.6,1.,uFreeze));
+    if(t<40.){float cv=crackV(p.xz);ic=mix(ic,vec3(.82,.9,.94)*(amb+uSunC*.5),cv*.85);float fv=frostV(p);ic=mix(ic,vec3(.9,.94,.98)*(amb+uSunC*.6),fv);}
     col=mix(col,ic,frz);
   }
   return col;
@@ -817,8 +847,8 @@ vec3 breath(vec3 ro,vec3 rd,float tHit,vec3 col,vec3 lite){
   float ld=uPose.z;
   vec3 mouth=uPer.xyz+vec3(f.x*.13,1.57-ld*.07,f.y*.13);
   vec3 dir=normalize(vec3(f.x,.12-.25*ld,f.y));
-  for(int k=0;k<2;k++){
-    float a=fract(uBreath+float(k)*.5);
+  for(int k=0;k<1;k++){
+    float a=uBreath;
     if(a>.62)continue;
     float aa=a/.62;
     vec3 c=mouth+dir*(.13+.5*aa)+vec3(uWind.x,.0,uWind.y)*aa*aa*.5+vec3(0.,.12*aa*aa,0.);
@@ -936,7 +966,7 @@ const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
 gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,N,N,0,gl.RGBA,gl.UNSIGNED_BYTE,tx);
 gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
 gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
-const U={};['uRes','uTime','uMode','uCam','uTar','uFov','uSun','uSunC','uSkyZ','uSkyH','uGold','uGateS','uFreeze','uExp','uShowP','uTrail','uBreath','uDust','uWind','uSplash','uPer','uPose','uRip','uBerg','uBergS','uNoise'].forEach(n=>U[n]=gl.getUniformLocation(pr,n));
+const U={};['uRes','uTime','uMode','uCam','uTar','uFov','uSun','uSunC','uSkyZ','uSkyH','uGold','uGateS','uFreeze','uExp','uShowP','uTrail','uBreath','uDust','uWind','uSplash','uPer','uPose','uRip','uMark','uBerg','uBergS','uNoise'].forEach(n=>U[n]=gl.getUniformLocation(pr,n));
 gl.uniform1i(U.uNoise,0);
 
 // ---- world data (kept in step with the shader) ----
@@ -1086,7 +1116,7 @@ let frz=hashOpt.f!==undefined?+hashOpt.f:0;
 let walkT=('nowalk' in hashOpt||still)?99:0;
 const rips=new Float32Array(24);let ripI=0;
 let slowNow=false;let scale=hashOpt.q?+hashOpt.q:0.62,lastDraw=performance.now(),acc=0,frames=0;
-let t0=performance.now()/1000,timeNow=0;
+let t0=performance.now()/1000-(+hashOpt.tm||0),timeNow=0;
 let curMode=0;
 
 // ---- light from time of day ----
@@ -1113,7 +1143,7 @@ function placeAt(i){const st=STOPS[i];const q=TR[st.idx];P.x=q.x;P.z=q.z;P.gy=q.
 function tangent(i){const a=TR[Math.max(0,i-3)],b=TR[Math.min(TR.length-1,i+3)];const l=Math.hypot(b.x-a.x,b.z-a.z)||1;return [(b.x-a.x)/l,(b.z-a.z)/l];}
 function stationDist(i){let best=1e9;for(const st of STOPS)best=Math.min(best,Math.abs(TR[i].s-st.s));return best;}
 function trailSpeed(i){const d=stationDist(i);const sl=Math.abs((TR[Math.min(TR.length-1,i+4)].y-TR[Math.max(0,i-4)].y)/16);return (2.6+30*ss(20,420,d))/(1+1.6*sl);}
-function groundAt(x,z){const g=groundJ(x,z);if(g[0]<0){return frz>.55?[0.02,3]:[g[0],-1];}return g;}
+function groundAt(x,z){const g=groundJ(x,z);if(g[0]<0){return freezeJ(x,z)>.5?[0.02,3]:[g[0],-1];}return g;}
 // u: where you are along the route, counted in stations (0..6, fractional)
 function uFromIdx(i){const s=TR[i].s;for(let k=0;k<STOPS.length-1;k++){const a=STOPS[k].s,b=STOPS[k+1].s;if(s<=b||k===STOPS.length-2)return k+Math.min(Math.max((s-a)/Math.max(b-a,1),0),1);}return 0;}
 let fadeA=0,shakeT=0,fadeGoal=null,fadeT=0;
@@ -1237,7 +1267,17 @@ addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0;});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=0;});
 function goStation(i){if(fadeGoal)return;fadeGoal={to:i};fadeT=0;hideHint();}
 let lastTap=0;
-function tap(px,py){const nw=performance.now();if(nw-lastTap<320){user={yaw:0,pitch:0,zoom:1};lastTap=0;return;}lastTap=nw;plip();const cam=lastCam||camera();const rd=rayDir(cam,px,py);if(rd[1]>=0)return;const t=-cam.pos[1]/rd[1];if(t>400)return;addRip(cam.pos[0]+rd[0]*t,cam.pos[2]+rd[2]*t,1);}
+function tap(px,py){const nw=performance.now();if(nw-lastTap<320){user.zoom=1;lastTap=0;return;}lastTap=nw;const cam=lastCam||camera();const rd=rayDir(cam,px,py);
+  if(!P.cave){for(let t=.3;t<9;t+=.06){const x=cam.pos[0]+rd[0]*t,y=cam.pos[1]+rd[1]*t,z=cam.pos[2]+rd[2]*t;const g=groundJ(x,z);
+    if(y<=Math.max(g[0],0)){if(g[0]<0){if(freezeJ(x,z)>.5){addMark(x,0,z,-1);crackS();pewS();}else{addRip(x,z,1);plip();}}
+      else if(g[1]===2&&!isSnowy(x,y,z)){tone(1400,900,.03,.06);burst(A&&A.wh,'bandpass',3000,.001,.08,.03);}
+      else{addMark(x,y,z,1);frostS();}return;}}}
+  plip();if(rd[1]>=0)return;const t=-cam.pos[1]/rd[1];if(t>400)return;addRip(cam.pos[0]+rd[0]*t,cam.pos[2]+rd[2]*t,1);}
+const marks=new Float32Array(32);let markI=0;
+function addMark(x,y,z,type){marks.set([x,y,z,type>0?timeNow+.001:-(timeNow+.001)],markI*4);markI=(markI+1)%8;}
+function isSnowy(x,y,z){return y>900||z>7600;}
+function freezeJ(x,z){if(frz<=0)return 0;const c=mea(z);let s2=Math.min(z-30,glW(z)*.86-Math.abs(x-c));s2=Math.min(s2,Math.hypot(x-5,(z-1000)*3)-10);s2=Math.min(s2,ZF-z);
+  const f=frz*1.2-Math.max(s2,0)/850-(n2j(x*.012,z*.012)-.5)*.22-(n2j(x*.09,z*.09)-.5)*.05;return ss(0,.015,f);}
 function addRip(x,z,a){rips.set([x,z,timeNow,a],ripI*4);ripI=(ripI+1)%6;}
 for(let i=0;i<6;i++)rips.set([0,0,-100,0],i*4);
 setTimeout(()=>{if(!hinted&&!still)showHint();},7000);
@@ -1258,14 +1298,35 @@ function env(g,t,a,peak,dec){g.gain.setValueAtTime(0,t);g.gain.linearRampToValue
 function burst(buf,type,f,a,peak,dec,delay){if(!A)return;const ac=A.ac,t=ac.currentTime+(delay||0),s=ac.createBufferSource();s.buffer=buf;const fl=ac.createBiquadFilter();fl.type=type;fl.frequency.value=f;const g=ac.createGain();s.connect(fl).connect(g).connect(A.m);env(g,t,a,peak,dec);s.start(t,Math.random()*2);s.stop(t+a+dec+.1);}
 function tone(f0,f1,dur,peak,delay){if(!A)return;const ac=A.ac,t=ac.currentTime+(delay||0),o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);o.connect(g).connect(A.m);env(g,t,.004,peak,dur);o.start(t);o.stop(t+dur+.05);}
 function plip(){if(curMode===4)tone(900,1900,.09,.12);else{tone(520,1250,.07,.1);burst(A&&A.wh,'bandpass',2500,.002,.05,.12);}}
+function frostS(){burst(A&&A.wh,'highpass',4200,.002,.16,.05);burst(A&&A.wh,'highpass',3000,.002,.1,.04,.05);tone(5200,6400,.05,.025,.02);}
 function crackS(){burst(A&&A.wh,'highpass',1800,.002,.5,.06);burst(A&&A.wh,'highpass',1200,.002,.3,.09,.07);}
-function boomS(){shakeT=timeNow;burst(A&&A.br,'lowpass',140,.08,1.6,5.5);burst(A&&A.wh,'lowpass',900,.02,.5,1.6);}
+function boomS(){shakeT=timeNow;if(calve)shakeK=Math.max(.15,Math.min(1,1.25-Math.hypot(P.x-calve.x,P.z-calve.z)/400));burst(A&&A.br,'lowpass',140,.08,1.6,5.5);burst(A&&A.wh,'lowpass',900,.02,.5,1.6);}
 // frozen lakes 'sing': a falling, dispersive chirp
 function pewS(){tone(3200,180,.32,.08);tone(2600,160,.28,.05,.11);tone(2000,150,.3,.03,.24);}
+let breathT=0,breathPh=.9,rumbleT=20,stepAcc=0;
+function bodyTick(dt){
+  // breathing: slow at the lake, quick and heavy high up or when climbing
+  const alt=ss(150,1650,P.gy),walk=Math.min(P.speed/2.6,1)*(P.speed<6?1:.4);const climb=Math.max(0,(TR[Math.min(TR.length-1,P.idx+3)].y-TR[Math.max(0,P.idx-3)].y)/12);
+  const ex=Math.min(1,alt*.6+walk*.25+climb*.9);const per=3.8-2.*ex;
+  breathT+=dt;if(breathT>per){breathT=0;if(!P.cave&&A){const a=.05+.16*ex;burst(A.br,'bandpass',1250,.35,a*.55,per*.25);burst(A.br,'bandpass',650,.05,a,per*.3,per*.45);}}
+  breathPh=Math.min(.95,Math.max(0,(breathT-per*.45)/(per*.5))*.62);
+  // footsteps: gravel crunch, snow squeak, ice crampons, a hollow knock and cracks on lake ice
+  if(P.cave||P.speed<.25)return;const stride=P.speed<4?1.3:P.speed/2.6;stepAcc+=P.speed*dt;if(stepAcc<stride)return;stepAcc=0;
+  const g=groundJ(P.x,P.z),k=.6+.4*Math.random();
+  if(g[0]<0){if(A){tone(140,95,.09,.16*k);burst(A.wh,'highpass',2400,.002,.06*k,.05);}
+    if(Math.random()<.45){const sd=(Math.random()<.5?-1:1)*.15;addMark(P.x+Math.cos(P.yaw)*sd+Math.sin(P.yaw)*.4,0,P.z-Math.sin(P.yaw)*sd+Math.cos(P.yaw)*.4,-1);if(A){crackS();if(Math.random()<.4)pewS();}}}
+  else if(!A)return;
+  else if(isSnowy(P.x,P.gy,P.z)){burst(A.wh,'bandpass',1700,.015,.13*k,.13);burst(A.br,'lowpass',500,.01,.2*k,.12);}
+  else if(g[1]===2){burst(A.br,'bandpass',650,.004,.4*k,.11);burst(A.wh,'bandpass',2600,.002,.1*k,.07,.02);}
+  else{burst(A.wh,'highpass',3500,.001,.12*k,.04);burst(A.br,'lowpass',400,.005,.15*k,.08);}
+}
 function audioTick(dt,S){
+  bodyTick(dt);
   if(!A)return;const t=A.ac.currentTime,g=.5+.5*Math.sin(timeNow*.23)*Math.sin(timeNow*.11+1);
   const base=STOPS[Math.round(u)].wind;
-  A.wind.gg.gain.setTargetAtTime(base*(.45+.75*g),t,.5);A.wind.fl.frequency.setTargetAtTime(260+520*g,t,.6);
+  const altW=1+1.4*ss(200,1650,P.gy);
+  A.wind.gg.gain.setTargetAtTime(base*(.45+.75*g)*altW*(P.cave?.4:1),t,.5);
+  if(!P.cave&&Math.abs(P.z-frontZ(P.x))<500&&P.gy<40){rumbleT-=dt;if(rumbleT<0){rumbleT=22+Math.random()*40;burst(A.br,'lowpass',85,.8,.55,3.5);burst(A.br,'lowpass',160,.05,.25,.6,.4);}}A.wind.fl.frequency.setTargetAtTime(260+520*g,t,.6);
   A.hiss.gg.gain.setTargetAtTime((curMode===4?0:.012+.03*g*g)*(Math.round(u)>=5?1.6:1),t,.5);
   A.lap.gg.gain.setTargetAtTime((Math.round(u)<=1&&curMode!==4?.16*(1-frz):curMode===4?.05:0)*(.6+.4*Math.sin(timeNow*1.3)),t,.3);
   if(frz>lastFrz+.04&&timeNow>pewT){pewS();pewT=timeNow+.5;lastFrz=frz;}else if(frz<lastFrz)lastFrz=frz;
@@ -1341,8 +1402,8 @@ function frame(now){
   else{const dx=cam.tar[0]-cam.pos[0],dz=cam.tar[2]-cam.pos[2],l=Math.hypot(dx,dz)||1,fx=dx/l,fz=dz/l;
     gl.uniform4f(U.uPer,cam.pos[0]-fx*.13,cam.pos[1]-1.72,cam.pos[2]-fz*.13,Math.atan2(fx,fz));gl.uniform4f(U.uPose,0,0,Math.max(-1,Math.min(1,-P.pitch)),0);showP=0;}
   gl.uniform1f(U.uShowP,showP);gl.uniform3f(U.uTrail,SR.x-SUNA[0]*18,SR.z-SUNA[1]*18,nearEnd?1:0);
-  gl.uniform1f(U.uBreath,!breathOn?.9:hashOpt.br!==undefined?+hashOpt.br:(timeNow/3.4)%1);
-  gl.uniform4fv(U.uRip,rips);
+  gl.uniform1f(U.uBreath,!breathOn?.9:hashOpt.br!==undefined?+hashOpt.br:breathPh);
+  gl.uniform4fv(U.uRip,rips);gl.uniform4fv(U.uMark,marks);
   gl.drawArrays(gl.TRIANGLES,0,3);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.useProgram(pp);
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,rt.tex);gl.uniform1i(PU.tex,1);
@@ -1352,6 +1413,7 @@ function frame(now){
   if(!still)requestAnimationFrame(frame);
 }
 document.addEventListener('visibilitychange',()=>{lastDraw=performance.now();});
+if(hashOpt.mk){hashOpt.mk.split(';').forEach(q=>{const [x,y,z,ty,ag]=q.split(',').map(Number);addMark(x,y,z,ty);marks[((markI+7)%8)*4+3]=ty>0?(+hashOpt.tm||0)-(ag||5):-((+hashOpt.tm||0)-(ag||5));});}
 if(hashOpt.rip){const [x,z,a]=hashOpt.rip.split(',').map(Number);rips.set([x,z,-1.5,a||1],0);}
 if(hashOpt.spl){const [x,z,a]=hashOpt.spl.split(',').map(Number);splashAt={x,z,t:-a};}
 window.__joy=()=>joy;window.__walk=(f,s2,t)=>{walkStep(.1,f,s2,t);return [P.x,P.z,P.speed,P.off,P.idx,P.fi];};
