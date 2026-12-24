@@ -53,7 +53,17 @@ h1{margin:8px -30px 0;white-space:nowrap;font-size:clamp(21px,6.2vw,34px);font-w
 .btns .hide{display:none}
 .btns .pill{min-width:0;flex:1;padding:13px 10px;font-size:17px}
 #rBest{font-size:12px;margin-top:10px;opacity:.6}
-#mute{position:absolute;left:12px;top:calc(env(safe-area-inset-top,0px) + 16%);width:38px;height:38px;border-radius:50%;background:rgba(20,16,26,.42);display:flex;align-items:center;justify-content:center}
+#lb{position:fixed;inset:0;background:rgba(18,13,20,.96);display:flex;flex-direction:column;align-items:center;pointer-events:auto;transition:opacity .35s}
+#lb .t{margin-top:calc(env(safe-area-inset-top,0px) + 11%);font-size:20px;font-weight:800;letter-spacing:.06em;color:#ffe3b0}
+#lb .sub{font-size:12.5px;color:#cdb89a;margin-top:6px;padding:0 40px;text-align:center;line-height:1.5}
+#lbc{position:static;display:block;width:min(86vw,420px);height:min(86vw,420px);margin-top:10px}
+#lbcap{font-size:15px;line-height:1.6;padding:0 44px;text-align:center;min-height:4.8em;color:#fff6e8}
+#lbtabs{display:flex;gap:8px;margin-top:6px}
+#lbtabs .pill{min-width:0;padding:10px 14px;font-size:15px}
+#lbtabs .pill.on{background:#ffd58a;color:#4a1d10;border-color:#ffd58a}
+#lbsrc{font-size:11px;color:#8f7f6a;margin-top:12px;padding:0 40px;text-align:center}
+#lbx{margin-top:14px}
+#mute{position:absolute;left:10px;top:calc(env(safe-area-inset-top,0px) + 25%);width:38px;height:38px;border-radius:50%;background:rgba(20,16,26,.42);display:flex;align-items:center;justify-content:center}
 #mute svg{width:20px;height:20px}
 </style>
 </head>
@@ -70,6 +80,7 @@ h1{margin:8px -30px 0;white-space:nowrap;font-size:clamp(21px,6.2vw,34px);font-w
   <div id="hint">看准了，点一下屏幕放下去</div>
   <div id="banner"></div>
   <div id="result" class="hide"><div id="rT"></div><div id="rS"></div><div id="rF"></div><div class="btns"><button class="pill" id="rA"></button><button class="pill dark" id="rB"></button></div><div id="rBest"></div></div>
+  <div id="lb" class="hide"><div class="t">拆一个榫卯看看</div><div class="sub">距今约 7000 年的河姆渡遗址，就出土了带榫卯的木构件</div><canvas id="lbc"></canvas><div id="lbcap"></div><div id="lbtabs"><button class="pill dark on" data-j="0">燕尾榫</button><button class="pill dark" data-j="1">楔钉榫</button><button class="pill dark" data-j="2">为什么晃不散</button></div><button class="pill" id="lbx">回到塔下</button><div id="lbsrc">资料：新华网 2024-08-09《榫卯：凹凸之间藏智慧》；人民日报海外版 2025-06-13；上海博物馆导赏（人民日报客户端）</div></div>
   <button id="mute" aria-label="声音"><svg viewBox="0 0 24 24" fill="none" stroke="#fff6e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#fff6e8"/><path id="mw" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path id="mx" d="M16 9l6 6M22 9l-6 6" style="display:none"/></svg></button>
 </div>
 <script>
@@ -397,7 +408,7 @@ function answer(a){
 document.querySelectorAll('#choices .pill').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();answer(b.dataset.a);}));
 $('goBtn').addEventListener('click',e=>{e.stopPropagation();audioInit();show('go',false);show('msg',false);startBuild();});
 $('rA').addEventListener('click',e=>{e.stopPropagation();audioInit();resultA();});
-$('rB').addEventListener('click',e=>{e.stopPropagation();audioInit();show('result',false);startBuild();});
+$('rB').addEventListener('click',e=>{e.stopPropagation();audioInit();openLB();});
 
 function startBuild(){
   tower=[];S=null;cur=0;combo=0;perfects=0;misses=0;trialDone=false;shells=[];chI=-1;bodies=[];chunk=null;parts=[];failed=null;lostSpire=false;xray={};glow={};
@@ -518,7 +529,7 @@ function finish(win){
     $('rS').textContent='站了'+(CH[chI]&&CH[chI].approx?'约 ':' ')+yrs+' 年。'+failed.name+'先撑不住：'+why;
     $('rF').textContent='真塔从 1056 年一直站到今天。每一层都卡得严丝合缝，斗拱晃起来互相摩擦，把力气吃掉。';
   }
-  $('rA').textContent='再搭一次';show('rB',false);
+  $('rA').textContent='再搭一次';$('rB').textContent='拆个榫卯';show('rB',true);
   $('rBest').textContent=best?'你的最好成绩：站过 '+best+' 年':'';
   show('result',true);
 }
@@ -699,6 +710,60 @@ function frame(now){let dt=Math.min(0.05,(now-last)/1000);last=now;if(document.h
   try{update(dt);render();}catch(e){console.error(e);}
   requestAnimationFrame(frame);}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(AC&&AC.state==='running')AC.suspend();}else{last=performance.now();if(AC)AC.resume();}});
+/* ================= 拆一个榫卯看看 ================= */
+const LB={on:false,j:0,t:0,c:null,g:null,last:0};
+const LBCAP=[
+ '燕尾榫：榫头外宽里窄，形状像燕子的尾巴。只能从上往下插进去，插好以后横着拽，拽不出来。',
+ '楔钉榫：两段弧形木头半边交搭，合拢后在槽里打进一枚一头大一头小的楔钉，弧形部件就上下左右都不晃了。',
+ '榫和卯之间留着一点缝。地震时节点能转、能变形，吸收冲击。只要不折榫、不拔榫，就晃而不散，摇而不倒。'];
+function openLB(){LB.on=true;LB.t=0;LB.c=$('lbc');LB.g=LB.c.getContext('2d');show('lb',true);setLB(0);LB.last=performance.now();requestAnimationFrame(lbFrame);}
+function setLB(j){LB.j=j;LB.t=0;$('lbcap').textContent=LBCAP[j];document.querySelectorAll('#lbtabs .pill').forEach(b=>b.classList.toggle('on',+b.dataset.j===j));SFX.ka(0.6,1);}
+document.querySelectorAll('#lbtabs .pill').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();setLB(+b.dataset.j);}));
+$('lbx').addEventListener('click',e=>{e.stopPropagation();LB.on=false;show('lb',false);});
+function lbFrame(now){if(!LB.on)return;const dt=Math.min(0.05,(now-LB.last)/1000);LB.last=now;LB.t+=dt;lbDraw();requestAnimationFrame(lbFrame);}
+function lbDraw(){
+  const c=LB.c,dp=Math.min(2,devicePixelRatio||1),w=c.clientWidth,h=c.clientHeight;if(c.width!==Math.round(w*dp)){c.width=Math.round(w*dp);c.height=Math.round(h*dp);}
+  const g=LB.g;g.setTransform(dp,0,0,dp,0,0);g.clearRect(0,0,w,h);g.translate(w/2,h/2);const k=w/200;g.scale(k,k); // 坐标 -100..100
+  const T=LB.t%5.2,ease=u=>u<0?0:u>1?1:u*u*(3-2*u);
+  const wood=(path,c1,c2)=>{const gr=g.createLinearGradient(-100,-100,100,100);gr.addColorStop(0,c1);gr.addColorStop(1,c2);g.fillStyle=gr;path();g.fill();g.strokeStyle='rgba(40,15,5,.75)';g.lineWidth=1.2;g.stroke();};
+  const grain=(x0,y0,x1,y1,n)=>{g.save();g.strokeStyle='rgba(60,25,10,.18)';g.lineWidth=0.8;for(let i=1;i<n;i++){const y=y0+(y1-y0)*i/n;g.beginPath();g.moveTo(x0,y);g.bezierCurveTo(x0+(x1-x0)*0.3,y+2,x0+(x1-x0)*0.7,y-2,x1,y);g.stroke();}g.restore();};
+  const label=(t,x,y,c)=>{g.fillStyle=c||'#ffe3b0';g.font='600 '+(11)+'px -apple-system,PingFang SC,sans-serif';g.textAlign='center';g.fillText(t,x,y);};
+  const arrow=(x,y,dx,dy,c)=>{g.strokeStyle=c;g.fillStyle=c;g.lineWidth=2.5;g.beginPath();g.moveTo(x,y);g.lineTo(x+dx,y+dy);g.stroke();const a=Math.atan2(dy,dx);g.beginPath();g.moveTo(x+dx+Math.cos(a)*6,y+dy+Math.sin(a)*6);g.lineTo(x+dx+Math.cos(a+2.4)*6,y+dy+Math.sin(a+2.4)*6);g.lineTo(x+dx+Math.cos(a-2.4)*6,y+dy+Math.sin(a-2.4)*6);g.fill();};
+  if(LB.j===0){ // 燕尾榫（俯视）：立柱开燕尾槽，横木的燕尾榫头从上往下插
+    const e=ease((T-0.4)/1.4),pull=T>2.2&&T<4.2?Math.abs(Math.sin((T-2.2)*12))*1.5:0;
+    wood(()=>{g.beginPath();g.rect(-75,-35,66,70);},'#a5683a','#6e3d1e');grain(-75,-35,-9,35,7);
+    g.fillStyle='#1d1418';g.beginPath();g.moveTo(-9,-10);g.lineTo(-46,-21);g.lineTo(-46,21);g.lineTo(-9,10);g.closePath();g.fill();
+    const beam=()=>{g.beginPath();g.moveTo(95,-16);g.lineTo(-9,-16);g.lineTo(-9,-10);g.lineTo(-46,-21);g.lineTo(-46,21);g.lineTo(-9,10);g.lineTo(-9,16);g.lineTo(95,16);g.closePath();};
+    g.save();const sc=1+0.35*(1-e);g.translate(25+pull,0);g.scale(sc,sc);g.translate(-25,0);
+    if(e<1){g.save();g.translate(8*(1-e),10*(1-e));g.fillStyle='rgba(0,0,0,.35)';beam();g.fill();g.restore();}
+    g.globalAlpha=0.6+0.4*e;wood(beam,'#d6a062','#a06a3a');grain(-9,-16,95,16,4);g.globalAlpha=1;g.restore();
+    if(T<2)label('从上往下插',40,-50,'#ffd58a');
+    if(T>2.2&&T<4.4){arrow(100,0,0.01,0,'rgba(0,0,0,0)');arrow(70,30,24,0,'rgba(255,120,90,.95)');label('横着拽，拽不出来',30,58,'#ffb39a');}
+    label('俯视图',0,-80,'#cdb89a');label('立柱',-42,-44);label('燕尾榫头：外宽里窄',40,-26);
+  }else if(LB.j===1){ // 楔钉榫
+    const R=62,th=18,close=ease((T-0.3)/1.3),pin=ease((T-1.8)/0.9),shake=T>3?Math.sin((T-3)*12)*0.04:0;
+    g.save();g.rotate(shake);
+    const arcSeg=(a0,a1,col1,col2)=>wood(()=>{g.beginPath();g.arc(0,30,R+th/2,a0,a1);g.arc(0,30,R-th/2,a1,a0,true);g.closePath();},col1,col2);
+    arcSeg(Math.PI*1.05,Math.PI*1.52,'#c08a50','#8d5a2e');
+    g.save();g.translate(0,30);g.rotate((1-close)*0.55);g.translate(0,-30);arcSeg(Math.PI*1.48,Math.PI*1.95,'#d6a062','#a06a3a');g.restore();
+    // 交搭处的阴阳榫
+    g.strokeStyle='rgba(255,230,180,.6)';g.setLineDash([3,3]);g.beginPath();g.arc(0,30,R,Math.PI*1.47,Math.PI*1.53);g.stroke();g.setLineDash([]);
+    // 楔钉：一头大一头小
+    const px=0,py=30-R,py0=py-60*(1-pin);g.fillStyle='#3a2b25';g.beginPath();g.moveTo(px-6,py0-12);g.lineTo(px+6,py0-12);g.lineTo(px+3,py0+12);g.lineTo(px-3,py0+12);g.closePath();g.fill();g.strokeStyle='#d8b27c';g.lineWidth=1;g.stroke();
+    g.restore();
+    if(T>1.6&&T<2.8)arrow(22,-92,-14,40,'rgba(255,215,140,.9)');
+    label(T<1.8?'两段弧形木，半边交搭':T<3?'打进楔钉':'锁住了，怎么摇都不松',0,80,T>=3?'#ffd58a':'#ffe3b0');
+  }else{ // 留缝的榫卯：能转，不折不拔
+    const sw=T>0.6?Math.sin((T-0.6)*5)*0.09*Math.min(1,(T-0.6)):0;
+    wood(()=>{g.beginPath();g.rect(-62,-90,34,180);},'#a5683a','#6e3d1e');grain(-62,-90,-28,90,12);
+    g.fillStyle='#1d1418';g.fillRect(-54,-13,18,26);
+    g.save();g.translate(-45,0);g.rotate(sw);
+    wood(()=>{g.beginPath();g.rect(17,-16,80,32);},'#d29a5a','#a0663a');grain(17,-16,97,16,4);
+    wood(()=>{g.beginPath();g.rect(-7,-10,24,20);},'#d29a5a','#a0663a');g.restore();
+    g.strokeStyle='rgba(255,215,140,.95)';g.lineWidth=1.5;g.beginPath();g.arc(-45,0,30,-0.5+sw,0.5+sw);g.stroke();
+    arrow(60,-60,sw*260,0,'rgba(255,120,90,.9)');label('卯口里留着缝',-45,-28);label('节点转一点，把冲击吸掉',20,58,'#ffd58a');label('不折榫、不拔榫：晃而不散',20,76,'#ffe3b0');
+  }
+}
 resize();camUpdate(0,true);requestAnimationFrame(frame);
 </script>
 </body>
