@@ -369,7 +369,7 @@ tower=ideal();
 function answer(a){
   audioInit();show('choices',false);show('cover',false);
   setState('reveal');reveal=-1;revealT=0;
-  $('msg').innerHTML=(a==='9'?'数对了！':'大多数人都数 5 层。')+'<br>其实是 <b id="cnt">0</b> 层';show('msg',true);
+  $('msg').innerHTML=(a==='9'?'数对了！':'大多数人都数 5 层。')+'<br>其实是 <b id="cnt">…</b> 层';show('msg',true);
 }
 document.querySelectorAll('#choices .pill').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();answer(b.dataset.a);}));
 $('goBtn').addEventListener('click',e=>{e.stopPropagation();audioInit();show('go',false);show('msg',false);startBuild();});
@@ -498,7 +498,7 @@ function update(dt){
   for(const k in xray){xray[k]-=dt*0.6;if(xray[k]<=0)delete xray[k];}
   if(noteTimer>0){noteTimer-=dt;if(noteTimer<=0)$('note').classList.remove('on');}
   if(st==='reveal'){
-    revealT+=dt;const k=Math.floor((revealT-0.5)/0.38);
+    revealT+=dt;const k=Math.floor((revealT-0.15)/0.38);
     if(k>reveal&&k<9){reveal=k;glow[k]=1.3;if(SPEC[k].k==='D')xray[k]=1.2;SFX.tick(k,SPEC[k].k==='D');const c=$('cnt');if(c)c.textContent=k+1;}
     if(reveal>=8&&revealT>4.2&&$('go').classList.contains('hide')){
       $('msg').innerHTML='外面 5 层，里面藏着 <b>4</b> 个暗层<small>辽代工匠一层层把它搭起来，靠榫卯和斗拱。现在换你。</small>';show('go',true);}
