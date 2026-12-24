@@ -12,7 +12,8 @@ body{font-family:-apple-system,"PingFang SC","Hiragino Sans GB","Noto Sans SC","
 canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block}
 #ui{position:fixed;inset:0;pointer-events:none}
 .blk{position:absolute;left:0;right:0;padding:0 48px;box-sizing:border-box;text-align:center;transition:opacity .45s}
-.hide{opacity:0!important;pointer-events:none!important}
+.hide,.hide *{pointer-events:none!important}
+.hide{opacity:0!important}
 button{pointer-events:auto;font:inherit;border:0;cursor:pointer;-webkit-appearance:none;appearance:none}
 .cap{font-size:13px;letter-spacing:.12em;color:#f3d9b0;opacity:.85}
 h1{margin:8px -30px 0;white-space:nowrap;font-size:clamp(21px,6.2vw,34px);font-weight:700;letter-spacing:.04em;text-shadow:0 2px 14px rgba(0,0,0,.45)}
@@ -118,6 +119,7 @@ const SPEC=[
  {k:'L',name:'五层',h:0.33,w:0.72,top:1},
  {k:'S',name:'塔刹',h:0.34,w:0.11},
 ];
+const SNAP=0.085; // 离中线这么近就算卡准（约 2.5 米，塔宽的 8%）
 const BASE_H=0.09, VIS=16, GW=G/MPW*4; // 画面上晃动放大 16 倍；倒塌时间压缩一半
 const NOTES={
  0:'一层外面多一圈回廊，所以从外面数有 6 重屋檐',
@@ -362,7 +364,7 @@ function setState(s){st=s;stT=0;}
 function toast(t,bad){const e=$('toast');e.textContent=t;e.classList.toggle('bad',!!bad);e.classList.remove('on');void e.offsetWidth;e.classList.add('on');}
 let noteTimer=0;function note(t,dur){const e=$('note');e.textContent=t;e.classList.add('on');noteTimer=dur||2.6;}
 function hud(){const ext=tower.filter(l=>l.sp.k==='L').length,all=tower.filter(l=>l.sp.k!=='S').length;
-  $('hudA').textContent=hang?('第 '+(cur+1)+' 块 / 10 · '+hang.sp.name):'塔搭好了';
+  $('hudA').textContent=cur<SPEC.length?('第 '+(cur+1)+' 块 / 10 · '+SPEC[cur].name):'塔搭好了';
   $('hudB').innerHTML='外面看 <b>'+ext+'</b> 层 · 里面实有 <b>'+all+'</b> 层';}
 
 tower=ideal();
@@ -381,17 +383,22 @@ function startBuild(){
   show('result',false);show('hud',true);setState('build');newPiece();$('hint').classList.add('on');
 }
 function newPiece(){const sp=SPEC[cur];const dir=cur%2?-1:1;
-  hang={sp,t:0,A:sp.k==='S'?0.24:0.40+cur*0.014,P:sp.k==='S'?1.75:Math.max(1.3,2.25-cur*0.11),dir,x:0,drop:0,vy:0,falling:false};hud();}
+  hang={sp,t:0,A:sp.k==='S'?0.22:0.34+cur*0.01,P:sp.k==='S'?2.0:Math.max(1.6,2.6-cur*0.11),dir,x:0,drop:0,vy:0,falling:false,hist:[]};hud();}
 function onTap(){
   audioInit();
-  if(st==='build'&&hang&&!hang.falling&&wait<=0){hang.falling=true;hang.vy=0;$('hint').classList.remove('on');}
+  if(st==='build'&&hang&&!hang.falling&&wait<=0){
+    // 补偿手指和触屏的延迟：最近 0.12 秒里只要经过了中线附近，就按那一刻算
+    const pr=tower[tower.length-1],pc=pr?pr.cx:0;let bx=hang.x;
+    for(const h of hang.hist)if(nowT-h.t<=0.12&&Math.abs(h.x-pc)<Math.abs(bx-pc))bx=h.x;
+    if(Math.abs(bx-pc)<=SNAP)hang.x=bx;
+    hang.falling=true;hang.vy=0;$('hint').classList.remove('on');}
 }
 addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('button'))return;e.preventDefault();onTap();},{passive:false});
 addEventListener('keydown',e=>{if(e.code==='Space')onTap();});
 
 function landed(){
   const sp=hang.sp,prev=tower[tower.length-1],pcx=prev?prev.cx:0;
-  let d=hang.x-pcx;const snap=0.032,lim=sp.k==='S'?0.11:0.40*Math.min(sp.w,prev?prev.sp.w:1.2);
+  let d=hang.x-pcx;const snap=SNAP,lim=sp.k==='S'?0.16:0.40*Math.min(sp.w,prev?prev.sp.w:1.2);
   const y=topY();
   if(Math.abs(d)>lim){ // 没卡住，掉下去
     misses++;combo=0;
@@ -506,7 +513,8 @@ function update(dt){
   if(st==='build'){
     if(wait>0){wait-=dt;if(wait<=0&&!hang)newPiece();}
     if(hang){
-      if(!hang.falling){hang.t+=dt;hang.x=(tower.length?tower[tower.length-1].cx*0.3:0)+hang.dir*hang.A*Math.sin(6.2832*hang.t/hang.P+Math.PI/2);}
+      if(!hang.falling){hang.t+=dt;hang.x=(tower.length?tower[tower.length-1].cx:0)+hang.dir*hang.A*Math.sin(6.2832*hang.t/hang.P+Math.PI/2);
+        hang.hist.push({t:nowT,x:hang.x});while(hang.hist.length&&nowT-hang.hist[0].t>0.2)hang.hist.shift();}
       else{hang.vy+=9.6*dt;hang.drop+=hang.vy*dt;if(hang.drop>=0.30){hang.drop=0.30;landed();}}
     }
   }
@@ -563,6 +571,11 @@ function render(){
     const hx=sx(hang.x*0.2),hy=-10,px=sx(x),py=sy(y+sp.h);ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(px,py-14);ctx.stroke();
     const rw=(sp.k==='S'?0.03:sp.w*0.3)*cam.s;ctx.beginPath();ctx.moveTo(px-rw,py+2);ctx.lineTo(px,py-14);ctx.lineTo(px+rw,py+2);ctx.stroke();
     ctx.fillStyle='#2a2420';ctx.beginPath();ctx.arc(px,py-14,3,0,6.283);ctx.fill();
+    // 落点虚影：放下去应该在的位置，对准时变亮
+    {const pr=tower[tower.length-1],pc=pr?pr.cx:0,near=Math.abs(hang.x-pc)<=SNAP;
+     ctx.save();ctx.globalAlpha=near?0.55:0.2;setLayerXf(sx(pc),sy(topY()),sx(pc),sp.h);drawPiece(sp,{qk:0,glow:near?1:0,xray:0});ctx.restore();
+     if(near){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.strokeStyle='rgba(255,220,140,.9)';ctx.lineWidth=2;const gw=(sp.k==='S'?0.07:sp.w*0.56)*cam.s;
+       ctx.strokeRect(sx(pc)-gw,sy(topY()+sp.h)-3,gw*2,sp.h*cam.s+6);}}
     // 落点提示：下面那层的中线
     const prev=tower[tower.length-1],pcx=prev?prev.cx:0;ctx.strokeStyle='rgba(255,230,180,.35)';ctx.setLineDash([4,5]);ctx.beginPath();ctx.moveTo(sx(pcx),sy(topY())-4);ctx.lineTo(sx(pcx),sy(topY())-26);ctx.stroke();ctx.setLineDash([]);
     setLayerXf(sx(x),sy(y),sx(x),sp.h);drawPiece(sp,{qk:0,glow:0,xray:0});}
