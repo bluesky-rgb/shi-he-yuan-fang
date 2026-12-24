@@ -112,7 +112,7 @@ uniform vec2 uRes;uniform float uTime;uniform int uMode;
 uniform vec3 uCam;uniform vec3 uTar;uniform float uFov;
 uniform vec3 uSun;uniform vec3 uSunC;uniform vec3 uSkyZ;uniform vec3 uSkyH;uniform float uGold;uniform float uGateS;
 uniform float uFreeze;uniform float uExp;uniform float uShowP;uniform vec3 uTrail;uniform vec4 uPer;uniform vec4 uPose;
-uniform vec4 uRip[6];uniform vec4 uMark[8];uniform vec4 uBerg[12];uniform vec4 uBergS[12];
+uniform vec4 uRip[6];uniform vec4 uMark[8];uniform vec4 uFeat;uniform vec4 uFeatK;uniform vec4 uBerg[12];uniform vec4 uBergS[12];
 uniform sampler2D uNoise;
 
 const float ZF=1200.;
@@ -147,6 +147,8 @@ float peaks(vec2 p){
 }
 // glacier surface relief (seracs, crevasses). returns height add; cr = crevasse trough amount
 float frontZ(float x){return ZF+110.*(n2(vec2(x*.0025,3.))-.5)+35.*(n2(vec2(x*.012,7.))-.5)+7.*n2(vec2(x*.07,1.))+3.*n2(vec2(x*.23,5.));}
+// x where the meltwater stream pours over the calving front
+float frontWX(){float z=1185.;return mea(z)+glW(z)*1.04+40.*(n2(vec2(z*.002,5.))-.5)+8.*(n2(vec2(z*.01,8.))-.5)-128.+6.*sin(z*.01);}
 float iceRelief(vec2 p,float rel,out float cr){
   float x=p.x,z=p.y;cr=0.;
   float z1=smoothstep(ZF,ZF+60.,z)*(1.-smoothstep(ZF+700.,ZF+1800.,z));
@@ -207,7 +209,16 @@ float terrainM(vec2 p,int o,out float mat){
    float hcr=glS(z)+38.+10.*(n2(vec2(z*.004,9.))-.5)-260.*smoothstep(7600.,8600.,z)+45.*smoothstep(4200.,4700.,z)*(1.-smoothstep(6400.,7000.,z))+7.*(n2(vec2(z*.015,3.))-.5)+3.*(n2(vec2(z*.06,1.))-.5);
    float ad=sqrt(dR*dR+36.);float ridge=hcr-(dR<0.?.42*ad+.0016*ad*ad:.26*ad+.0007*ad*ad)+3.*exp(-ad*ad/40.);
    if(ridge>h-8.){ridge+=1.4*(n2(p*.06)-.5)+(o>5?.6*(n2(p*.23)-.5)+.25*(n2(p*.9)-.5):0.);
-     if(ridge>h){h=ridge;mat=2.;}}}
+     if(ridge>h){h=ridge;mat=2.;}}
+   // meltwater: it comes out of the ice at the cave mouth and runs down along the edge of the glacier to the lake
+   if(z>1100.&&z<2716.){float dc=dR+128.-6.*sin(z*.01);float ad2=abs(dc);
+     if(ad2<8.){float src=smoothstep(2716.,2700.,z);h-=2.6*(1.-smoothstep(2.,8.,ad2))*src;if(ad2<4.8&&src>.5)mat=4.;}
+     float pd=length(vec2(dc,(z-2709.)*.8));if(pd<9.){h-=7.*(1.-smoothstep(3.,9.,pd));mat=pd<5.5?5.:mat;}}}
+  // a field of sun-carved ice spikes on the high snowfield, beside the path
+  {vec2 dd=p-vec2(1050.,9300.);float pr=length(dd*vec2(1.,.5));
+   if(pr<50.&&o>4){vec2 vv=vor(p*.55);float sp=pow(max(1.-vv.x*1.55,0.),1.4)*(2.2+1.6*n2(p*.07));h+=sp*(1.-smoothstep(30.,50.,pr));}}
+  // a moulin: meltwater drills a vertical shaft down through the ice
+  {vec2 mc=vec2(mea(2450.)+glW(2450.)*.9,2450.);float md=length(p-mc);if(md<9.){h-=26.*(1.-smoothstep(1.2,3.2,md))+1.5*(1.-smoothstep(3.,9.,md));if(md<3.4)mat=5.;}}
   // a low gravel shoal (an old recessional moraine) runs from the spit across the lake to the east shore
   if(z>940.&&z<1215.&&x>4.&&x<2400.){
     float zc=min(1000.+140.*smoothstep(0.,420.,x),frontZ(x)-46.);float dz=z-zc;
@@ -318,8 +329,32 @@ vec2 person(vec3 pw){
   return vec2(d,id);
 }
 bool hitSph(vec3 ro,vec3 rd,vec3 c,float r,out vec2 tt){vec3 oc=ro-c;float b=dot(oc,rd),cc=dot(oc,oc)-r*r,h=b*b-cc;if(h<0.)return false;h=sqrt(h);tt=vec2(-b-h,-b+h);return tt.y>0.;}
+// ice features near the path: glacier tables (rock slabs left standing on ice pillars) and an ice bridge with icicles
+vec2 mapFeat(vec3 pw){
+  vec3 p=pw-uFeat.xyz;vec2 r=vec2(1e9,0.);
+  if(uFeatK.x<1.5){
+    for(int i=0;i<4;i++){float fi=float(i);vec2 o=vec2(cos(fi*2.4)*(4.+fi*3.),sin(fi*2.4)*(4.+fi*3.));
+      float H=1.6+.45*fi,R=.7+.15*fi;vec3 q=p-vec3(o.x,0.,o.y);
+      float rr=R*(.75+.35*smoothstep(0.,H,q.y))+.06*sin(atan(q.z,q.x)*5.+fi);
+      float ped=max(length(q.xz)-rr,max(-q.y-.5,q.y-H));
+      vec3 qr=q-vec3(.1,H+.28,0.);float c=cos(fi),sn=sin(fi);qr.xz=mat2(c,-sn,sn,c)*qr.xz;qr.xy=mat2(.99,-.1,.1,.99)*qr.xy;
+      vec3 bs=vec3(1.6+.35*fi,.38+.07*fi,1.2+.2*fi);float rock=(length(qr/bs)-1.)*min(bs.x,min(bs.y,bs.z))+.03*(n2(qr.xz*5.)-.5);
+      if(ped<r.x)r=vec2(ped,41.);if(rock<r.x)r=vec2(rock,40.);}
+  }else{
+    // an arch of ice over the meltwater stream, icicles hanging from it
+    vec3 q=p;float L=6.5;
+    float ang=atan(q.y,q.x);vec2 qa=vec2(length(q.xy)-L,q.z);
+    float th=.8+.45*(n2(vec2(ang*3.,q.z*.6))-.5);float wd=2.6+.6*sin(ang*2.+1.);
+    float arch=length(max(abs(qa)-vec2(th,wd),0.))+min(max(abs(qa.x)-th,abs(qa.y)-wd),0.)-.25+.35*(n2(vec2(ang*7.,q.z*1.5))-.5);arch=max(arch,-q.y+.2);
+    r=vec2(arch,42.);
+    for(int i=0;i<9;i++){float fi=float(i);float x0=-4.2+fi*1.05+.3*sin(fi*7.);float yb=sqrt(max(L*L-x0*x0,0.))-.6;float z0=(fract(fi*.618)-.5)*1.4;
+      float len=.6+1.4*fract(fi*.371);vec3 c=q-vec3(x0,yb,z0);float k=clamp(-c.y/len,0.,1.);
+      float ic=length(vec2(length(c.xz)-.11*(1.-k),max(-c.y-len,c.y)))*.8;if(ic<r.x)r=vec2(ic,42.);}
+  }
+  return r;}
 vec2 mapObj(vec3 p,float useP){
   vec2 r=vec2(1e9,0.);
+  if(uFeat.w>0.&&length(p-uFeat.xyz)<uFeat.w+2.){vec2 q=mapFeat(p);if(q.x<r.x)r=q;}
   for(int i=0;i<12;i++){
     vec4 a=uBerg[i],s=uBergS[i];
     float bd=length(p-a.xyz)-length(s.xyz)*1.35;
@@ -329,14 +364,17 @@ vec2 mapObj(vec3 p,float useP){
   if(useP>0.){vec2 q=person(p);if(q.x<r.x)r=q;}
   return r;
 }
-vec3 objN(vec3 p,float useP){vec2 e=vec2(.004,0.);float s=length(p-uCam)*.0008;e.x+=s;
-  return normalize(vec3(mapObj(p+e.xyy,useP).x-mapObj(p-e.xyy,useP).x,mapObj(p+e.yxy,useP).x-mapObj(p-e.yxy,useP).x,mapObj(p+e.yyx,useP).x-mapObj(p-e.yyx,useP).x));}
+vec3 objN(vec3 p,float useP){float e=.004+length(p-uCam)*.0008;vec3 n=vec3(0.);
+  // tetrahedron normal: four samples, one call site
+  for(int i=0;i<4;i++){vec3 k=i==0?vec3(1.,-1.,-1.):(i==1?vec3(-1.,-1.,1.):(i==2?vec3(-1.,1.,-1.):vec3(1.)));n+=k*mapObj(p+k*e,useP).x;}
+  return normalize(n);}
 // march objects inside the union of bounding spheres
 vec2 traceObj(vec3 ro,vec3 rd,float tmax,int steps){
   float t0=1e9,t1=-1.;vec2 tt;
   for(int i=0;i<12;i++){if(hitSph(ro,rd,uBerg[i].xyz,length(uBergS[i].xyz)*1.35,tt)){t0=min(t0,max(tt.x,0.));t1=max(t1,tt.y);}}
   float useP=0.;
   if(uShowP>.5&&hitSph(ro,rd,uPer.xyz+vec3(0.,.95,0.),1.15,tt)){t0=min(t0,max(tt.x,0.));t1=max(t1,tt.y);useP=1.;}
+  if(uFeat.w>0.&&hitSph(ro,rd,uFeat.xyz,uFeat.w,tt)){t0=min(t0,max(tt.x,0.));t1=max(t1,tt.y);}
   if(t1<0.)return vec2(-1.);
   t1=min(t1,tmax);
   float t=t0;
@@ -430,7 +468,14 @@ vec3 shadeTerrain(vec3 p,vec3 rd,float t,bool full){
   vec3 alb;float iceAmt=0.,spec=0.,snowF=0.;
   float slope=n.y;
   float nz=fbm(p.xz*.01,3);
-  if(mat>1.5){
+  if(mat>3.5){
+    // glacial meltwater: milky with rock flour, fast, streaked with foam
+    float dc=x-(c+W*1.04+40.*(n2(vec2(z*.002,5.))-.5)+8.*(n2(vec2(z*.01,8.))-.5))+128.-6.*sin(z*.01);
+    float fl=n2(vec2(dc*1.4,z*.35+uTime*3.2))*.6+n2(vec2(dc*3.,z*.9+uTime*5.))*.4;
+    alb=mix(vec3(.42,.68,.7),vec3(.92,.95,.95),smoothstep(.58,.78,fl));spec=1.6;iceAmt=.35;
+    n=normalize(n+vec3(n2(vec2(dc*2.,z*.6+uTime*4.))-.5,0.,n2(vec2(dc*2.+5.,z*.6+uTime*4.))-.5)*.25);
+    if(mat>4.5){alb=mix(vec3(.01,.06,.14),vec3(.2,.52,.75),smoothstep(.15,.9,slope));spec=.6;iceAmt=1.;}
+  }else if(mat>1.5){
     // gravel bar / beach: wet near water
     // lumps and hollows in the gravel catch the light
     {float nd=1.-smoothstep(8.,260.,t);if(nd>0.){vec3 g1=n2d(p.xz*.32),g2=n2d(p.xz*1.5+5.),g3=n2d(p.xz*.07+2.);
@@ -541,6 +586,9 @@ vec3 shadeTerrain(vec3 p,vec3 rd,float t,bool full){
           // long fractures running down the face, and short white planes of broken ice inside it
           float hk=abs(fract(x*.21+.35*n2(vec2(p.y*.035,x*.05)))-.5);fc=mix(fc,fc*.55,smoothstep(.012,.0,hk)*cl*.8*step(.35,n2(vec2(x*.21,p.y*.02))));
           float hk2=abs(fract((x+p.y*.45)*.8+.25*n2(vec2(x*.4,p.y*.4)))-.5);fc=mix(fc,vec3(.86,.93,.98),smoothstep(.02,.0,hk2)*cl*.45*step(.68,n2(vec2(x*.35,p.y*.5)+3.)));}
+        {float xw=frontWX();float dw=abs(x-xw);if(dw<9.){float fw=1.-smoothstep(3.,9.,dw);
+          float st=n2(vec2(x*2.5,p.y*.35+uTime*6.))*.6+n2(vec2(x*6.,p.y*.9+uTime*9.))*.4;
+          fc=mix(fc,mix(vec3(.75,.86,.88),vec3(1.),smoothstep(.4,.7,st)),fw);}}
         float notch=smoothstep(4.,.3,p.y);
         fc=mix(fc,vec3(.1,.4,.62),notch*.75);
         alb=fc;spec=.55+.9*smoothstep(9.,0.,p.y)*(1.-smoothstep(30.,90.,t));acc=0.;
@@ -600,6 +648,13 @@ vec3 shadeObj(vec3 p,vec3 rd,float id,bool full){
   vec3 alb;float ice=0.,spec=.2;
   float sh=1.;
   if(full)sh=tShadow(p+n*.3,uSun)*(id<9.?1.:objShadow(p+n*.05,uSun));
+  if(id>39.5){
+    if(id<40.5){alb=mix(vec3(.24,.22,.2),vec3(.42,.39,.35),n2(p.xz*3.)*.6+n2(p.xz*11.)*.4);spec=.1;ice=0.;}
+    else if(id<41.5){alb=mix(vec3(.62,.76,.86),vec3(.88,.93,.97),smoothstep(-.3,.6,n.y)+.2*n2(p.xy*4.));ice=1.;spec=.6;}
+    else{alb=mix(vec3(.3,.6,.8),vec3(.85,.93,.98),.5+.5*n.y);ice=1.;spec=1.;}
+    vec3 col=lit(alb,n,rd,p,sh,ice,spec);
+    col+=ice*pow(1.-max(dot(n,-rd),0.),3.)*vec3(.1,.35,.5)*(uSkyH*.5+uSunC*.25)*.8;
+    return col;}
   if(id>9.5){
     int k=int(id-10.+.5);
     vec4 s=uBergS[0];vec4 a=uBerg[0];
@@ -694,6 +749,7 @@ vec3 shadeWater(vec3 p,vec3 rd,float t){
   float F=F0+(1.-F0)*pow(1.-ci,5.);
   vec3 amb=mix(uSkyH,uSkyZ,.5);
   vec3 deep=vec3(.008,.045,.06)*(amb*1.2+uSunC*max(uSun.y,0.)*.35);
+  {float xw=frontWX();vec2 dw=p.xz-vec2(xw,frontZ(xw)-2.);float r=length(dw*vec2(1.,1.4));if(r<16.){float fo=(1.-smoothstep(3.,16.,r))*smoothstep(.35,.7,n2(dw*1.2+uTime*vec2(.4,-.9)));deep=mix(deep,vec3(.75,.82,.84)*(amb+uSunC*.4),fo*.8);}}
   // milky glacial flour lighter where shallow near the bar and shore
   float sh=exp(-max(length((p.xz-vec2(5.,1000.))/vec2(9.,2.3))-1.25,0.)*2.5)+smoothstep(140.,30.,p.z);
   // shallow water near the bar: see the wet gravel through it (refraction, absorption by depth)
@@ -742,9 +798,10 @@ vec3 shadeWater(vec3 p,vec3 rd,float t){
     ck*=fade*(.45+.55*tk);
     ic=mix(ic,vec3(.75,.85,.9)*(amb+uSunC*.5),ck*.6);
     vec2 cb=p.xz*3.;vec2 ce=floor(cb);vec2 hv=h22(ce);
-    float bub=smoothstep(.09,.05,length(fract(cb)-hv*.7-.15))*step(.75-.2*tk,h12(ce+7.))*fade;
+    float bfade=1.-smoothstep(8.,40.,t);
+    float bub=smoothstep(.09,.05,length(fract(cb)-hv*.7-.15))*step(.8-.15*tk,h12(ce+7.))*bfade;
     vec2 cb2=p.xz*1.1;vec2 ce2=floor(cb2);
-    bub+=smoothstep(.07,.035,length((fract(cb2)-h22(ce2+3.)*.6-.2)*vec2(1.,2.5)))*step(.85-.15*tk,h12(ce2))*fade;
+    bub+=smoothstep(.07,.035,length((fract(cb2)-h22(ce2+3.)*.6-.2)*vec2(1.,2.5)))*step(.88-.12*tk,h12(ce2))*(1.-smoothstep(15.,70.,t));
     ic=mix(ic,vec3(.85,.92,.96)*(amb+uSunC*.3),clamp(bub,0.,1.)*(.35+.45*tk));
     float fr=smoothstep(.62,.85,fbm(p.xz*.05,4)+.25*tk-.12)*tk;
     ic=mix(ic,lit(vec3(.86,.9,.95),vec3(0.,1.,0.),rd,p,1.,1.,.1),fr*.75);
@@ -992,7 +1049,7 @@ const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
 gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,N,N,0,gl.RGBA,gl.UNSIGNED_BYTE,tx);
 gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
 gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
-const U={};['uRes','uTime','uMode','uCam','uTar','uFov','uSun','uSunC','uSkyZ','uSkyH','uGold','uGateS','uFreeze','uExp','uShowP','uTrail','uBreath','uDust','uWind','uSplash','uPer','uPose','uRip','uMark','uBerg','uBergS','uNoise'].forEach(n=>U[n]=gl.getUniformLocation(pr,n));
+const U={};['uRes','uTime','uMode','uCam','uTar','uFov','uSun','uSunC','uSkyZ','uSkyH','uGold','uGateS','uFreeze','uExp','uShowP','uTrail','uBreath','uDust','uWind','uSplash','uPer','uPose','uRip','uMark','uFeat','uFeatK','uBerg','uBergS','uNoise'].forEach(n=>U[n]=gl.getUniformLocation(pr,n));
 gl.uniform1i(U.uNoise,0);
 
 // ---- world data (kept in step with the shader) ----
@@ -1062,7 +1119,11 @@ function groundJ(x,z){
     const rg=eroJ(x/1700+3,z/1700+3,7);M=-500+(base+500)*side+pkh*(.55+.9*rg);}
   let h=Math.max(ice,M),mat=ice>=M?1:0;
   {const xr=c+W*1.04+40*(n2j(z*.002,5)-.5)+8*(n2j(z*.01,8)-.5),dR=x-xr;const hcr=glS(z)+38+10*(n2j(z*.004,9)-.5)-260*ss(7600,8600,z)+45*ss(4200,4700,z)*(1-ss(6400,7000,z))+7*(n2j(z*.015,3)-.5)+3*(n2j(z*.06,1)-.5);const ad=Math.sqrt(dR*dR+36);let ridge=hcr-(dR<0?.42*ad+.0016*ad*ad:.26*ad+.0007*ad*ad)+3*Math.exp(-ad*ad/40);
-   if(ridge>h-8){ridge+=1.4*(n2j(x*.06,z*.06)-.5)+.6*(n2j(x*.23,z*.23)-.5)+.25*(n2j(x*.9,z*.9)-.5);if(ridge>h){h=ridge;mat=2;}}}
+   if(ridge>h-8){ridge+=1.4*(n2j(x*.06,z*.06)-.5)+.6*(n2j(x*.23,z*.23)-.5)+.25*(n2j(x*.9,z*.9)-.5);if(ridge>h){h=ridge;mat=2;}}
+   if(z>1100&&z<2716){const dc=dR+128-6*Math.sin(z*.01),ad2=Math.abs(dc);if(ad2<8){const src=ss(2716,2700,z);h-=2.6*(1-ss(2,8,ad2))*src;if(ad2<4.8&&src>.5)mat=4;}
+     const pd=Math.hypot(dc,(z-2709)*.8);if(pd<9){h-=7*(1-ss(3,9,pd));if(pd<5.5)mat=5;}}}
+  {const ddx=x-1050,ddz=(z-9300)*.5,pr=Math.hypot(ddx,ddz);if(pr<46)mat=6;}
+  {const mx=mea(2450)+glW(2450)*.9,md=Math.hypot(x-mx,z-2450);if(md<9){h-=26*(1-ss(1.2,3.2,md))+1.5*(1-ss(3,9,md));if(md<3.4)mat=5;}}
   if(z>940&&z<1215&&x>4&&x<2400){const zc=Math.min(1000+140*ss(0,420,x),zf-46),dz=z-zc;const sp=.78-.034*dz*dz+.12*(n2j(x*.9,z*.9)-.5)+.06*(n2j(x*3.1,z*3.1)-.5);if(sp>h){h=sp;mat=2;}}
   const shr=ss(80,-40,z);if(shr>0){const b=.9-z*.035+.5*fbmJ(x/7,z/7,3)+ss(-150,-1600,z)*(120+420*fbmJ(x/900,z/900,4));h=h+(b-h)*shr;if(shr>.5)mat=2;}
   {const qx=(x-5)/9,qz=(z-1000)/2.3;let e=Math.hypot(qx,qz);e+=.22*(n2j(x*.35,z*.35)-.5)+.08*(n2j(x*1.3,z*1.3)-.5);
@@ -1175,6 +1236,15 @@ const KNOW=[
  {at:()=>[crestX(2060),2060],k:'冰在流动',
   t:'冰在自身重量下会像极稠的面团一样慢慢变形，底下有水时还会整体往下滑。中间比两边快，表面比底部快。四川海螺沟冰川 2008 年在冰瀑脚下每年流约 205 米，到冰舌末端只剩每年约 41 米。',
   src:'NASA Earthdata；Journal of Glaciology，海螺沟冰川研究（2010）'},
+ {at:()=>[crestX(2500)-20,2500],k:'湖水从哪来',
+  t:'冰川不是水冻成的，是山上的雪一年年压成的冰。高处下的雪比化掉的多，冰越积越厚，就顺着山谷往下流；流到低处，化得比补得快。融水从冰洞和冰边流出来，带着冰磨碎的岩粉，所以是浑浊的乳白色。它顺着冰川边流下去，从冰崖边落进前面的洼地，就成了你一路走来的冰湖。',
+  src:'NASA Earthdata，How Do Glaciers Form；美国国家公园管理局，Glacial Till and Glacial Flour'},
+ {at:()=>[crestX(2440),2440],k:'冰面上的竖井',
+  t:'往冰川中间看，冰面上有个深蓝色的洞，那是冰臼。融水在冰面上流着流着，找到一道裂缝钻下去，越冲越深，冲成一口几乎垂直的竖井，水一直落到冰川底下。',
+  src:'美国国家冰雪数据中心（NSIDC）冰冻圈词汇表'},
+ {at:()=>[crestX(2640)-110,2640],k:'石头为什么站在冰柱上',
+  t:'这叫冰桌。石头挡住了太阳，它下面的冰化得慢，周围没遮挡的冰化得快。冰面一年年往下降，石头就被留在一根冰柱上。',
+  src:'美国国家冰雪数据中心（NSIDC），glacier table 词条'},
  {at:()=>[crestX(3300),3300],k:'冰面为什么会裂开',
   t:'冰平时会慢慢变形，但被拉得太快、受力太大时，它会像玻璃一样脆裂。冰川流过陡坡、拐弯或者变薄被拉伸的地方，冰面就裂成一道道裂缝，深的可达几十米。',
   src:'AntarcticGlaciers.org；NASA Earthdata'},
@@ -1184,6 +1254,9 @@ const KNOW=[
  {at:()=>[crestX(6240),6240],k:'冰川正在变小',
   t:'2000 到 2019 年，全球冰川平均每年损失约 2670 亿吨冰，而且越来越快；这些融水约占同期海平面上升的 21%。海螺沟冰川末端的后退速度，从 1966–1989 年的每年 12.7 米，加快到 1998–2008 年的每年 27.4 米。',
   src:'Hugonnet 等，Nature 2021；Journal of Glaciology，海螺沟冰川研究（2010）'},
+ {at:()=>{const [k]=nearestIdx(1050,9300,0,TR.length);return [TR[k].x,TR[k].z];},k:'一片冰锥林',
+  t:'高山上空气又干又晴，太阳把雪面上几处先晒出小坑，小坑把阳光聚得更多，坑越来越深，坑和坑之间就剩下一根根尖锥。安第斯山的这种冰锥能长到 1 到 4 米高。',
+  src:'Physics Today，Penitentes'},
  {at:()=>{const i=Math.floor(TR.length*.86);return [TR[i].x,TR[i].z];},k:'雪是怎么变成冰的',
   t:'新雪每立方米只有 50 到 70 千克。熬过一个夏天的雪叫粒雪，越埋越密；密度到约 830 千克时，颗粒之间的空隙被封死，空气变成气泡，这才算冰川冰。温暖湿润的冰川几年就够，南极东部要两千多年。',
   src:'AntarcticGlaciers.org，From Snow to Firn to Glacier Ice'},
@@ -1200,7 +1273,7 @@ function placeAt(i){const st=STOPS[i];const q=TR[st.idx];P.x=q.x;P.z=q.z;P.gy=q.
 function tangent(i){const a=TR[Math.max(0,i-3)],b=TR[Math.min(TR.length-1,i+3)];const l=Math.hypot(b.x-a.x,b.z-a.z)||1;return [(b.x-a.x)/l,(b.z-a.z)/l];}
 function stationDist(i){let best=1e9;for(const st of STOPS)best=Math.min(best,Math.abs(TR[i].s-st.s));return best;}
 function trailSpeed(i){const d=stationDist(i);const sl=Math.abs((TR[Math.min(TR.length-1,i+4)].y-TR[Math.max(0,i-4)].y)/16);return (2.6+30*ss(20,420,d))/(1+1.6*sl);}
-function groundAt(x,z){const g=groundJ(x,z);if(g[0]<0){const f=freezeJ(x,z);return f>.012?[0.02,3,f]:[g[0],-1];}return g;}
+function groundAt(x,z){const g=groundJ(x,z);if(g[1]>=4)return [g[0],g[1]===6?-2:-1];if(g[0]<0){const f=freezeJ(x,z);return f>.012?[0.02,3,f]:[g[0],-1];}return g;}
 // u: where you are along the route, counted in stations (0..6, fractional)
 function uFromIdx(i){const s=TR[i].s;for(let k=0;k<STOPS.length-1;k++){const a=STOPS[k].s,b=STOPS[k+1].s;if(s<=b||k===STOPS.length-2)return k+Math.min(Math.max((s-a)/Math.max(b-a,1),0),1);}return 0;}
 let fadeA=0,shakeT=0,fadeGoal=null,fadeT=0;
@@ -1233,11 +1306,13 @@ function walkStep(dt,fwd,str,turn){
     const dx0=vx/m2,dz0=vz/m2;const nx=P.x+dx0*P.speed*dt,nz=P.z+dz0*P.speed*dt;const g0=groundAt(P.x,P.z),g1=groundAt(P.x+dx0*.7,P.z+dz0*.7);
     let ok=g1[1]!==-1&&(g1[0]-g0[0])/.7<1.3;
     let berg=false;for(let b=0;b<12&&ok;b++){const S=bS[b*4];if(S<=0)continue;const bx=bA[b*4],bz=bA[b*4+2],r=Math.hypot(bS[b*4],bS[b*4+2])*.9;if((nx-bx)**2+(nz-bz)**2<r*r){ok=false;berg=true;}}
-    if(ok){P.x=nx;P.z=nz;P.dist+=P.speed*dt;}else{P.speed*=.3;blocked(g1[1]===-1?1:(berg?2:0));const q=TR[P.idx];const dx=q.x-P.x,dz=q.z-P.z,l=Math.hypot(dx,dz);if(l>.3){P.x+=dx/l*Math.min(l,1.2*dt);P.z+=dz/l*Math.min(l,1.2*dt);}}
+    if(ok){P.x=nx;P.z=nz;P.dist+=P.speed*dt;}else{P.speed*=.3;blocked(g1[1]===-1?1:(g1[1]===-2?3:(berg?2:0)));const q=TR[P.idx];const dx=q.x-P.x,dz=q.z-P.z,l=Math.hypot(dx,dz);if(l>.3){P.x+=dx/l*Math.min(l,1.2*dt);P.z+=dz/l*Math.min(l,1.2*dt);}}
     const [k,d]=nearestIdx(P.x,P.z,P.idx,40);P.idx=k;P.off=d;P.fi=undefined;
   }
 }
-let blockMsgT=-9;function blocked(w){if(timeNow-blockMsgT<4)return;blockMsgT=timeNow;flash(w===1?'前面是没冻的水。在「调节」里把冻结往右拉，冰会从岸边慢慢长过来':(w===2?'前面是冻在湖里的冰山，绕过去':'太陡了，绕一下'));}
+let blockMsgT=-9;function blocked(w){if(timeNow-blockMsgT<4)return;blockMsgT=timeNow;
+  const stream=groundJ(P.x+Math.sin(P.yaw)*.7,P.z+Math.cos(P.yaw)*.7)[1]>=4;
+  flash(w===1?(stream?'融水河又急又冷，别下去':'前面是没冻的水。在「调节」里把冻结往右拉，冰会从岸边慢慢长过来'):(w===2?'前面是冻在湖里的冰山，绕过去':(w===3?'冰锥一根挨一根，又尖又硬，走不进去':(groundJ(P.x+Math.sin(P.yaw)*.7,P.z+Math.cos(P.yaw)*.7)[1]===5?'冰臼是个几十米深的竖井，别靠近':'太陡了，绕一下'))));}
 function flash(t){const el=document.getElementById('flash');el.textContent=t;el.style.opacity=1;clearTimeout(flash.h);flash.h=setTimeout(()=>el.style.opacity=0,2600);}
 function camera(){
   if(P.fall){const k=ss(0,.7,P.fall.t);const pos=[P.fall.x,.02+1.62-2.1*k+Math.sin(timeNow*3)*.05*k,P.fall.z];const pt=-.2-.9*k;
@@ -1257,6 +1332,10 @@ function camera(){
   return {pos,tar,fov:Math.max(30,Math.min(85,fov))*Math.PI/180,cave:false};
 }
 let shakeK=1;
+const FEAT=[(()=>{const z=2640,x=crestX(z)-150;return {k:1,x,y:groundJ(x,z)[0]-.2,z,r:20};})(),
+  (()=>{const z=2690,x=crestX(z)-128+6*Math.sin(z*.01);return {k:2,x,y:groundJ(x+9,z)[0]-2.2,z,r:9};})()];
+function featUniform(){let best=null,bd=260;for(const f of FEAT){const d=Math.hypot(f.x-P.x,f.z-P.z);if(d<bd&&!P.cave){bd=d;best=f;}}
+  if(best){gl.uniform4f(U.uFeat,best.x,best.y,best.z,best.r);gl.uniform4f(U.uFeatK,best.k,0,0,0);}else gl.uniform4f(U.uFeat,0,-900,0,0);}
 placeAt(Math.min(STOPS.length-1,Math.round(u)));
 if(hashOpt.px!==undefined){P.x=+hashOpt.px;P.z=+hashOpt.pz;const [k,d]=nearestIdx(P.x,P.z,0,TR.length);P.idx=k;P.off=d;P.cave=false;P.gy=Math.max(groundJ(P.x,P.z)[0],.02);}
 if(hashOpt.yaw!==undefined&&!P.cave)P.yaw=+hashOpt.yaw;if(hashOpt.pitch!==undefined&&!P.cave)P.pitch=+hashOpt.pitch;
@@ -1495,7 +1574,7 @@ function frame(now){
     gl.uniform4f(U.uPer,cam.pos[0]-fx*.13,cam.pos[1]-1.72,cam.pos[2]-fz*.13,Math.atan2(fx,fz));gl.uniform4f(U.uPose,0,0,Math.max(-1,Math.min(1,-P.pitch)),0);showP=0;}
   gl.uniform1f(U.uShowP,showP);gl.uniform3f(U.uTrail,SR.x-SUNA[0]*18,SR.z-SUNA[1]*18,nearEnd?1:0);
   gl.uniform1f(U.uBreath,!breathOn?.9:hashOpt.br!==undefined?+hashOpt.br:breathPh);
-  gl.uniform4fv(U.uRip,rips);gl.uniform4fv(U.uMark,marks);
+  gl.uniform4fv(U.uRip,rips);gl.uniform4fv(U.uMark,marks);featUniform();
   gl.drawArrays(gl.TRIANGLES,0,3);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.useProgram(pp);
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,rt.tex);gl.uniform1i(PU.tex,1);
