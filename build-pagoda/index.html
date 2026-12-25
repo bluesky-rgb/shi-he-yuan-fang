@@ -110,19 +110,26 @@ h1{margin:8px -30px 0;white-space:nowrap;font-size:clamp(21px,6.2vw,34px);font-w
 #kc{position:fixed;inset:0;background:rgba(18,13,20,.97);pointer-events:auto;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;transition:opacity .35s}
 #kc .t{margin:calc(env(safe-area-inset-top,0px) + 11%) 0 4px;text-align:center;font-size:20px;font-weight:800;color:#ffe3b0}
 #kc .sub{text-align:center;font-size:12.5px;color:#cdb89a}
-#kcl{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px 22px}
+#kcl{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;padding:14px 18px;max-width:980px;margin:0 auto}
+.kgh{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;margin:10px 2px 0;font-size:15px;font-weight:800;color:#ffe3b0;border-bottom:1px solid rgba(255,215,140,.25);padding-bottom:5px}
+.kgh span{font-size:12px;color:#cdb89a;font-weight:600}
 .kcard{border-radius:14px;padding:12px;background:rgba(255,240,220,.07);border:1px solid rgba(255,215,140,.28);min-height:92px}
-.kart{display:block;width:100%;height:64px;margin-bottom:6px;border-radius:8px;background:rgba(0,0,0,.25)}
-#kd{position:fixed;inset:0;z-index:6;background:rgba(14,10,16,.97);display:flex;flex-direction:column;align-items:center;pointer-events:auto;transition:opacity .3s}
+.kart{display:block;width:100%;height:96px;margin-bottom:6px;border-radius:8px;background:rgba(0,0,0,.25)}
+#kd{position:fixed;inset:0;z-index:6;background:rgba(14,10,16,.97);display:flex;flex-direction:column;align-items:center;pointer-events:auto;transition:opacity .3s;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 30px)}
 #kdc{width:min(88vw,420px);height:min(66vw,315px);margin-top:calc(env(safe-area-inset-top,0px) + 14%);border-radius:14px;background:rgba(255,240,220,.05)}
 #kdt{font-size:20px;font-weight:800;color:#ffd58a;margin-top:14px}
-#kdd{font-size:15px;line-height:1.65;padding:6px 40px 0;text-align:center;color:#f6ead8}
+#kdd{font-size:15px;line-height:1.65;padding:6px 28px 0;max-width:560px;text-align:left;color:#f6ead8}
+#kdd p{margin:10px 0 0}
+#kdd p b{display:block;font-size:12.5px;color:#ffd58a;letter-spacing:.05em;margin-bottom:2px}
+#kd .btns .pill{white-space:nowrap;min-width:0;flex:none;padding:12px 22px}
+#kdc{flex:none}
 #kds{font-size:11.5px;color:#9c8a72;margin-top:8px;padding:0 40px;text-align:center}
 #kd .btns{margin-top:16px}
 .kcard b{display:block;font-size:14.5px;color:#ffd58a;margin-bottom:4px}
 .kcard span{display:block;font-size:12.5px;line-height:1.5;color:#f3e6d2}
 .kcard i{display:block;font-style:normal;font-size:10.5px;color:#9c8a72;margin-top:6px}
-.kcard.lock{opacity:.45}
+.kcard.lock{opacity:.62}
+.kcard.lock span{color:#cdb89a}
 .kcard.lock b{color:#bba98f}
 #kcx{display:block;margin:6px auto 40px}
 #mute{position:absolute;left:10px;top:calc(env(safe-area-inset-top,0px) + 25%);width:38px;height:38px;border-radius:50%;background:rgba(20,16,26,.42);display:flex;align-items:center;justify-content:center}
@@ -998,30 +1005,30 @@ function artDraw(cv,id,t,locked){const g=artSetup(cv,id in JART?190:110);if(lock
 
 /* ================= 知识卡 ================= */
 const CARDS=[
- {id:'dark',h:'开头答对：里面有 9 层',t:'九层藏在五层里',d:'从外面看是 5 层、6 重屋檐。其实每两层中间还夹着一个藏起来的楼层（暗层），一共 9 层。',src:'澎湃新闻',v3:'fujie'},
- {id:'nonail',h:'木块选“像积木一样卡住”',t:'不用铁钉',d:'整座塔的木头靠互相卡住连在一起，不用铁钉。',src:'中新网 2018'},
- {id:'ring',h:'金朝修塔时，夹层里选“加”',t:'夹层像一道箍',d:'夹层（暗层）里斜着放的木头围成一圈，像给塔身套了个箍，让它不变形。金朝修塔时加了这些斜撑。',src:'中新网 2018；腾讯新闻 2026',v3:'dwall'},
- {id:'dg54',h:'第五块卡准',t:'五十四种斗拱',d:'屋檐下一簇簇叠起来的木块叫斗拱，这座塔里有 54 种，样样不同。',src:'中新网 2018',v3:'slab'},
- {id:'rs',h:'第六块卡准',t:'一软一硬',d:'看得见的楼层软一点、会晃；夹层硬一点、箍得住。一软一硬，地震的力就散开了。',src:'光明网 2013',v3:'lwall'},
- {id:'com',h:'连续卡准 3 块',t:'上面要压在正上方',d:'上面那块要落在下面那块的正上方。放得越偏，重量越往一边压，越容易倒。',src:'力学常识'},
- {id:'fric',h:'地震前猜对：塔会轻轻晃',t:'蹭来蹭去，把力气用掉',d:'地震时，斗拱的木块会互相滑一点、蹭一点，晃动的力气就在蹭来蹭去里用掉了。',src:'陈志勇等，《力学进展》2012',v3:'lbr'},
- {id:'semi',h:'选“卡住”并看完地震慢镜头',t:'木头接头能转一点',d:'木头卡住的地方不是死的，能转一点点。只要不折断、不脱出来，就晃而不散。',src:'陈志勇等 2012；新华网 2024'},
- {id:'quake',h:'撑过 1305 年',t:'近千年的地震',d:'1305 年大同大地震、元朝末年应州连震七天、明朝多次地震，还有邢台、唐山地震波及，它都立着。',src:'中新网 2018；澎湃新闻',v3:'spire'},
- {id:'war',h:'撑过 1926 年的炮火',t:'炮火',d:'1926 年两军交战，木塔中弹二百多发；1948 年十二发炮弹穿塔而过。',src:'中新网 2018；光明网 2013'},
- {id:'hmd',h:'打开「亲手拼一拼」',t:'七千年前就有',d:'凸起插进凹槽的木头接法叫榫卯。七千年前的河姆渡遗址就出土过带榫卯的木头。',src:'新华网 2024'},
- {id:'dove',h:'「亲手拼一拼」拼好燕尾榫',t:'燕尾榫',d:'横梁两头做成一头宽一头窄的燕尾形，从上往下卡进柱子顶上的槽里，横着拽不出来。',src:'《应县木塔结构内力分析》（搜狐转载）',v3:'band'},
- {id:'fork',h:'「亲手拼一拼」拼好叉柱造',t:'柱脚骑在木架上',d:'上一层的柱子，柱脚劈成四瓣，骑在下面斗拱顶上十字交叉的木头上。这种做法叫叉柱造。',src:'《应县木塔结构内力分析》（搜狐转载）',v3:'dbr'},
- {id:'pin',h:'「亲手拼一拼」拼好柱头小榫',t:'柱头的小榫',d:'柱子顶上留一个上细下粗的小榫，穿过横放的木板，插进上面的大木块（栌斗）里。',src:'《应县木塔结构内力分析》（搜狐转载）',v3:'pad'},
- {id:'foot',h:'「亲手拼一拼」拼好柱脚',t:'柱脚只是踩在石头上',d:'最底层的柱子直接踩在石头上，只接触、没拴住。地震时柱脚可能滑一点，把一部分晃动隔开。',src:'《应县木塔结构内力分析》；陈志勇等 2012',v3:'base'},
- {id:'wall',h:'1320 年把 4 处墙都换上',t:'带斜撑的泥墙',d:'1320 年，工匠把四个明层的直棂窗拆了，换成里面带斜撑的泥墙，让能进人的楼层也更结实。',src:'腾讯新闻 2026《“千岁病人”：应县木塔的修缮难题》'},
- {id:'chai',h:'泥墙被拆以后，扛过 1948 年的炮弹',t:'拆了墙，塔就歪了',d:'1936 年各层带斜撑的泥墙被拆掉，换成格子门。十几年后，塔身明显歪向东北。梁思成说这是木塔八百年来最大的厄运。',src:'腾讯新闻 2026（引梁思成、莫宗江）'},
- {id:'fix74',h:'1974 年把 4 处大梁都加固',t:'最大的一次维修',d:'1974 到 1985 年，工匠加固了二层、三层的大梁，这是木塔规模最大的一次维修。',src:'腾讯新闻 2026'},
- {id:'bian',h:'1406 年把匾挂上',t:'皇帝题的匾',d:'1406 年，明成祖朱棣北伐住在应州，给木塔题了「峻极神功」；1508 年，明武宗又题了「天下奇观」。塔里现存明、清和民国的匾联 54 块。',src:'中新网 2011',v3:'bian'},
- {id:'liang',h:'1933 年把 5 层都量一遍',t:'梁思成来测绘',d:'1933 年，梁思成等营造学社的人来到应县，把木塔量下来、画成图。他们当时就记下：二层有根柱子已经往里歪了。',src:'人民日报 2020；梁思成《山西应县佛宫寺辽释迦木塔》'},
- {id:'mizang',h:'1974 年把 4 处大梁都加固',t:'佛像里的辽代佛经',d:'1974 年修塔时，在四层和二层的佛像里发现了辽代的佛经，还有一幅画。塔里前后一共找到佛牙舍利两颗、佛经 75 卷。',src:'中新网 2011',v3:'mz'},
- {id:'fo',h:'在 3D 里切开塔，点一层正中的大佛',t:'一层的大佛',d:'一层正中坐着释迦牟尼像，高 11 米，底座八个角各有一尊力士像。往上每一层也都有佛像。',src:'中新网 2011',v3:'fo'},
- {id:'cols',h:'在 3D 里点“切开看里面”',t:'里外两圈柱子',d:'塔身靠两圈柱子撑着：外圈 24 根，里圈 8 根，两圈套在一起，像两个套着的筒。',src:'梁思成《山西应县佛宫寺辽释迦木塔》',v3:'col'},
- {id:'dgp',h:'在 3D 里把一朵斗拱一块块看完',t:'斗拱是一层层搭起来的',d:'斗和拱一层层往上叠，昂往外托，枋把一朵朵连成一圈。屋顶的重量顺着它传到柱子上，屋檐也被托得很远。',src:'中国社会科学网 2022',v3:'dgp'},
+ {id:'dark',g:'塔的样子',h:'开头答对：里面有 9 层',t:'九层藏在五层里',d:'从外面数是 5 层，其实里面有 9 层。',w:'每两层中间藏着一个矮矮的夹层（也叫暗层），外面只看得见一圈栏杆，所以大多数人都会数错。',e:'像一摞书，每两本中间夹着一本薄薄的笔记本，从侧面一眼看不出来。',src:'澎湃新闻',v3:'fujie'},
+ {id:'cols',g:'塔的样子',h:'在 3D 里点“切开看里面”',t:'里外两圈柱子',d:'塔身靠两圈柱子撑着：外圈 24 根，里圈 8 根。',w:'两圈柱子套在一起，中间用梁连着，里外互相拉住。',e:'像两个套在一起的筒，一个罩着另一个。',src:'梁思成《山西应县佛宫寺辽释迦木塔》',v3:'col'},
+ {id:'fo',g:'塔的样子',h:'在 3D 里切开塔，点一层正中的大佛',t:'一层的大佛',d:'一层正中坐着释迦牟尼像，高 11 米。',w:'底座八个角各有一尊力士像，往上每一层也都有佛像。这座塔本来就是供佛的地方，全名叫佛宫寺释迦塔。',e:'11 米差不多有三四层楼那么高。',src:'中新网 2011；梁思成《山西应县佛宫寺辽释迦木塔》',v3:'fo'},
+ {id:'dg54',g:'塔的样子',h:'第五块卡准',t:'五十四种斗拱',d:'屋檐下一簇簇叠起来的木块叫斗拱，这座塔里有 54 种搭法。',w:'斗拱把屋顶的重量一层层传到柱子上，还把屋檐托出去很远，替墙挡雨。',e:'像用手托着一个大盘子：手腕、手掌、手指一层层往外伸。',src:'中新网 2018；中国社会科学网 2022',v3:'slab'},
+ {id:'dgp',g:'塔的样子',h:'在 3D 里把一朵斗拱一块块看完',t:'斗拱是一层层搭起来的',d:'斗是方木块，拱是弯弯的横木，昂是往下斜的长木，枋是把它们串起来的长木条。',w:'它们一层层叠起来，把屋顶的重量传到柱子上，也把屋檐托得很远。',e:'像叠罗汉：下面的人托住上面的人，一层层往上、往外。',src:'中国社会科学网 2022',v3:'dgp'},
+ {id:'bian',g:'塔的样子',h:'1406 年把匾挂上',t:'皇帝题的匾',d:'匾是挂在建筑上、写着大字的木板。',w:'1406 年，明成祖朱棣北伐住在应州，给木塔题了「峻极神功」；1508 年，明武宗又题了「天下奇观」。塔里现在还有明、清和民国的匾联 54 块。',e:'像今天的人去了好地方会留言夸一句，古人是写成大字挂起来。',src:'中新网 2011',v3:'bian'},
+ {id:'nonail',g:'为什么不倒',h:'木块选“像积木一样卡住”',t:'不用铁钉',d:'整座塔的木头靠互相卡住连在一起，没用铁钉。',w:'卡住的木头能稍微动一点，地震时跟着晃，不会一下子折断。',e:'像搭积木、拼乐高，靠凹凸卡住，不靠胶水。',src:'中新网 2018'},
+ {id:'ring',g:'为什么不倒',h:'金朝修塔时，夹层里选“加”',t:'夹层像一道箍',d:'夹层（暗层）里斜着放的木头叫斜撑，围成一圈。',w:'斜着的木头让方框不容易被推歪。四个夹层就像四道箍，把塔身勒紧。斜撑是金朝修塔时加上的。',e:'像木桶外面的铁箍；也像书架背后钉一根斜木条，书架就不晃了。',src:'中新网 2018；腾讯新闻 2026',v3:'dwall'},
+ {id:'rs',g:'为什么不倒',h:'第六块卡准',t:'一软一硬',d:'能进人的楼层（明层）软一点，夹层硬一点。',w:'软的地方能晃，硬的地方能箍住，地震的力就分散开，不会全压在某一层上把它扯断。',e:'像弹簧中间夹着铁环：弹簧负责缓冲，铁环负责不散架。',src:'光明网 2013',v3:'lwall'},
+ {id:'com',g:'为什么不倒',h:'连续卡准 3 块',t:'上面要压在正上方',d:'上面那块要落在下面那块的正上方。',w:'放偏了，重量就一直往一边压。偏得越多越容易倒，地震时更危险。',e:'像叠杯子：叠歪了，不用碰它也会自己倒。',src:'力学常识'},
+ {id:'fric',g:'为什么不倒',h:'地震前猜对：塔会轻轻晃',t:'蹭来蹭去，把力气用掉',d:'地震时，斗拱的木块之间会互相滑一点、蹭一点。',w:'每蹭一下，就把一点晃动的力气变成热，塔就越晃越轻。',e:'像搓手会发热：力气没有消失，变成了热。',src:'陈志勇等，《力学进展》2012',v3:'lbr'},
+ {id:'semi',g:'为什么不倒',h:'选“卡住”并看完地震慢镜头',t:'木头接头能转一点',d:'木头卡住的地方不是死死固定的，能转一点点。',w:'能转就能吸收冲击。只要木头不折断、不脱出来，塔就晃而不散。',e:'像人的膝盖：能弯一点，从高处跳下来才不会受伤。',src:'陈志勇等 2012；新华网 2024'},
+ {id:'hmd',g:'木头怎么接',h:'打开「亲手拼一拼」',t:'七千年前就有',d:'凸起插进凹槽的木头接法叫榫卯：凸的叫榫，凹的叫卯。',w:'中国人用榫卯盖房子已经很久了，七千年前的河姆渡遗址就出土过带榫卯的木头。',e:'像钥匙插进锁孔，形状对上了才插得进去。',src:'新华网 2024'},
+ {id:'dove',g:'木头怎么接',h:'「亲手拼一拼」拼好燕尾榫',t:'燕尾榫',d:'横梁的头做成一头宽一头窄，像燕子的尾巴。',w:'它从上往下卡进柱子顶上，宽的那头被卡住，横着怎么拽都拽不出来。',e:'像拼图块上那个圆头凸起，卡进去以后左右拉不开。',src:'《应县木塔结构内力分析》（搜狐转载）',v3:'band'},
+ {id:'fork',g:'木头怎么接',h:'「亲手拼一拼」拼好叉柱造',t:'柱脚骑在木架上',d:'上一层的柱子，柱脚劈成四瓣，骑在下面斗拱的木头上。这种做法叫叉柱造。',w:'这样上一层的柱子不会转、不会滑走，也不用钉子。',e:'像一张四条腿的凳子，腿分开跨在十字形的架子上。',src:'《应县木塔结构内力分析》（搜狐转载）',v3:'dbr'},
+ {id:'pin',g:'木头怎么接',h:'「亲手拼一拼」拼好柱头小榫',t:'柱头的小榫',d:'柱子顶上留一个上细下粗的小榫，穿过横放的木板，插进上面的大木块（栌斗）里。',w:'小榫把柱子和上面的斗拱对准、定住，上面的木块不会跑偏。',e:'像图钉的针，把东西钉在该在的位置上。',src:'《应县木塔结构内力分析》（搜狐转载）',v3:'pad'},
+ {id:'foot',g:'木头怎么接',h:'「亲手拼一拼」拼好柱脚',t:'柱脚只是踩在石头上',d:'最底层的柱子只是站在石头上，没有拴住。',w:'地震时柱脚能滑一点，把一部分晃动挡在下面，传不到上面。',e:'像站在滑板上的人：地面一晃，先滑的是滑板。',src:'《应县木塔结构内力分析》；陈志勇等 2012',v3:'base'},
+ {id:'quake',g:'一千年里的事',h:'撑过 1305 年',t:'近千年的地震',d:'这座塔经历过很多次大地震，一直没倒。',w:'1305 年大同地震、元朝末年应州连震七天、明朝多次地震，还有邢台、唐山地震波及，它都挺过来了。',e:'它立起来的时候是北宋年间，到今天已经过了四十来代人。',src:'中新网 2018；澎湃新闻',v3:'spire'},
+ {id:'war',g:'一千年里的事',h:'撑过 1926 年的炮火',t:'炮火',d:'战争里，木塔也挨过炮弹。',w:'1926 年两军交战，木塔中弹二百多发；1948 年，十二发炮弹穿塔而过，它还是立着。',e:'木头被打穿一个洞，像衣服破了个洞，整件衣服还在。',src:'中新网 2018；光明网 2013'},
+ {id:'wall',g:'一千年里的事',h:'1320 年把 4 处墙都换上',t:'带斜撑的泥墙',d:'1320 年，工匠把四个明层的窗户拆了，换成里面带斜撑的泥墙。',w:'墙里的斜撑让能进人的楼层也不容易被推歪，塔更结实。',e:'像在门框里钉一根斜木条，门框就推不歪了。',src:'腾讯新闻 2026《“千岁病人”：应县木塔的修缮难题》'},
+ {id:'chai',g:'一千年里的事',h:'泥墙被拆以后，扛过 1948 年的炮弹',t:'拆了墙，塔就歪了',d:'1936 年，有人听了风水先生的话，把各层带斜撑的泥墙拆了，换成格子门。',w:'少了斜撑，十几年后塔身明显歪向东北。梁思成说，这是木塔八百年来最大的厄运。',e:'像把书架背后的斜木条拆了，书架慢慢就歪了。',src:'腾讯新闻 2026（引梁思成、莫宗江）'},
+ {id:'fix74',g:'一千年里的事',h:'1974 年把 4 处大梁都加固',t:'最大的一次维修',d:'1974 到 1985 年，工匠加固了二层、三层的大梁。',w:'这是木塔规模最大的一次维修。2020 年的报道说，二层仍然是歪得最厉害的地方。',e:'像给腰不好的老人系上护腰。',src:'腾讯新闻 2026；人民日报 2020'},
+ {id:'liang',g:'一千年里的事',h:'1933 年把 5 层都量一遍',t:'梁思成来测绘',d:'测绘，就是把建筑一点点量下来，画成图。',w:'1933 年，梁思成等营造学社的人来量这座塔，当时就记下：二层有根柱子已经往里歪了。',e:'像给病人拍一张片子，以后才知道病是好了还是重了。',src:'人民日报 2020；梁思成《山西应县佛宫寺辽释迦木塔》'},
+ {id:'mizang',g:'一千年里的事',h:'1974 年修塔时，把 4 处大梁都加固',t:'佛像里的辽代佛经',d:'1974 年修塔时，在四层和二层的佛像里发现了辽代的佛经，还有一幅画。',w:'塔里前后一共找到佛牙舍利两颗、佛经 75 卷，在佛像里藏了几百年才被发现。',e:'像在老房子的墙里翻出一封很多年前的信。',src:'中新网 2011',v3:'mz'},
 ];
 let KS={};try{KS=JSON.parse(localStorage.getItem('ymt-cards')||'{}')||{};}catch(e){}
 let kchipT=0;
@@ -1029,13 +1036,15 @@ function unlock(id){if(KS[id])return;KS[id]=1;try{localStorage.setItem('ymt-card
   const c=CARDS.find(x=>x.id===id);if(!c)return;const e=$('kchip');e.textContent='解锁知识卡 · '+c.t;e.classList.add('on');kchipT=2.4;if(AC)SFX.tick(9,true);}
 function nCards(){return CARDS.filter(c=>KS[c.id]).length;}
 const KC={on:false,last:0,cv:[],det:null};
-function openKC(){$('kcs').textContent='已解锁 '+nCards()+' / '+CARDS.length+' 张 · 点一张看大图';
-  $('kcl').innerHTML=CARDS.map((c,k)=>'<div class="kcard'+(KS[c.id]?'':' lock')+'" data-k="'+k+'"><canvas class="kart"></canvas><b>'+(KS[c.id]?c.t:'？？？')+'</b><span>'+(KS[c.id]?c.d:'怎么拿：'+c.h)+'</span>'+(KS[c.id]?'<i>出处：'+c.src+'</i>':'')+'</div>').join('');
+function openKC(){$('kcs').textContent='已挣到 '+nCards()+' / '+CARDS.length+' 张 · 点一张看详细';
+  let html='',gi='';CARDS.forEach((c,k)=>{if(c.g!==gi){gi=c.g;const all=CARDS.filter(x=>x.g===gi),got=all.filter(x=>KS[x.id]).length;html+='<div class="kgh">'+gi+'<span>'+got+' / '+all.length+'</span></div>';}
+    const ok=KS[c.id];html+='<div class="kcard'+(ok?'':' lock')+'" data-k="'+k+'"><canvas class="kart"></canvas><b>'+c.t+'</b><span>'+(ok?c.d:'还没挣到。怎么拿：'+c.h)+'</span>'+(ok?'<i>出处：'+c.src+'</i>':'')+'</div>';});
+  $('kcl').innerHTML=html;
   KC.cv=[...document.querySelectorAll('#kcl .kart')];
   document.querySelectorAll('#kcl .kcard').forEach(el=>el.addEventListener('click',e=>{e.stopPropagation();openKD(+el.dataset.k);}));
   show('kc',true);if(!KC.on){KC.on=true;KC.last=performance.now();requestAnimationFrame(kcFrame);}}
 function openKD(k){const c=CARDS[k],ok=KS[c.id];KC.det=c;
-  $('kdt').textContent=ok?c.t:'这张还没挣到';$('kdd').textContent=ok?c.d:'怎么拿：'+c.h;$('kds').textContent=ok?'出处：'+c.src:'';
+  $('kdt').textContent=c.t;$('kdd').innerHTML=ok?'<p><b>是什么</b>'+c.d+'</p><p><b>为什么重要</b>'+c.w+'</p><p><b>打个比方</b>'+c.e+'</p>':'<p><b>还没挣到</b>怎么拿：'+c.h+'</p>';$('kds').textContent=ok?'出处：'+c.src:'';$('kd').scrollTop=0;
   show('kd3',!!(ok&&c.v3));show('kd',true);}
 function kcFrame(now){const vis=!$('kc').classList.contains('hide');if(!vis){KC.on=false;return;}const t=now/1000;
   KC.cv.forEach((cv,k)=>{const c=CARDS[k];artDraw(cv,c.id,t,!KS[c.id]);});
